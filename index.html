@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 c</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 d</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1237,8 +1237,8 @@ function ensureInPayList(name, role, title){
 async function _persistPayList(){ if(!db) return; try{ initFirebase(); await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, payList:SETTINGS.payList},{merge:true}); }catch(e){} }
 async function addMember(){
   if(!isAdmin()){ alert("Réservé à l'admin."); return; }
-  const n=($("nmName").value||"").trim(); const role=$("nmRole").value;
-  let t=($("nmTitle").value||"").trim();
+  const n=($("nmName").value||"").trim(); const _rv=String($("nmRole").value||"setter").split("|"); const role=_rv[0];
+  let t=_rv[1]||($("nmTitle")&&$("nmTitle").value||"").trim(); // le poste choisi donne l'intitulé (Setter Insta / LinkedIn / Appel…) → le bon EOD et la bonne rému
   if(!n){ alert("Mets un prénom."); return; }
   const existing=CONFIG.TEAM.find(m=>m.name.toLowerCase()===n.toLowerCase());
   if(existing){ if(existing.archived){ existing.archived=false; delete existing.hidden; const addp=ensureInPayList(existing.name, existing.role, existing.title); await saveTeamCfg(); if(addp){ await _persistPayList(); if($("settingsBox")) renderSettings(); } rebuildMemberSelect(); renderTeam(); if($("finMonth")) renderFinance(); return; } alert("Ce prénom existe déjà."); return; }
@@ -1278,11 +1278,10 @@ function renderTeamManage(){
     ${list}${archList}
     <div class="payin" style="margin-top:12px">
       <div><label>Prénom</label><input id="nmName" placeholder="Ex : Sarah"></div>
-      <div><label>Rôle</label><select id="nmRole" onchange="document.getElementById('nmTitle').placeholder=this.value==='closer'?'Closeur·se':this.value==='coach'?'Coach':this.value==='ads'?'Responsable Ads':'Setter'">
-        <option value="closer">Closer</option><option value="setter" selected>Setter</option><option value="coach">Coach</option><option value="ads">Ads</option></select></div>
+      <div><label>Poste</label><select id="nmRole">
+        <option value="closer|Closer">Closer</option><option value="setter|Setter Insta" selected>Setter Insta</option><option value="setter|Setter Linkedin">Setter LinkedIn</option><option value="setter|Setter Appel">Setter Appel</option><option value="coach|Coach">Coach</option><option value="ads|Ads">Ads</option></select></div>
     </div>
-    <div style="margin-top:8px"><label style="font-size:12px;color:var(--muted)">Intitulé (optionnel)</label>
-      <input id="nmTitle" placeholder="Setter" style="width:100%"></div>
+    <input id="nmTitle" type="hidden" value="">
     <button class="btn ghost sm" style="margin-top:10px" onclick="addMember()">➕ Ajouter le membre</button>
   </div>`;
 }
@@ -1552,12 +1551,14 @@ function chkRow(it){ it=it||{key:"",label:""}; return `<div class="drow chkrow" 
     <button type="button" class="xrow" onclick="this.closest('.chkrow').remove()">✕</button>
   </div>`; }
 function addChk(){ const box=$("checkBox"); if(box){ box.insertAdjacentHTML("beforeend", chkRow({})); const i=box.lastElementChild.querySelector(".chkLabel"); if(i) i.focus(); } }
-function loginRow(it){ it=it||{}; const roles=[["setter","Setter (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["hos","Head of Sales — Anthony (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["hos","Head of Sales — Anthony (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+  // Pour un setter : on affiche son vrai canal (lu dans l'équipe) → Insta / LinkedIn / Appel
+  let curSel=curRole; if(curRole==="setter"){ const _tm=(it.name?(CONFIG.TEAM||[]).find(m=>eqName(m.name,it.name)):null); const _ch=_tm?memberChannel(_tm):"insta"; if(_ch==="linkedin"||_ch==="appel") curSel="setter:"+_ch; }
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
     <input class="lgName" type="text" placeholder="Nom" value="${escapeHtml(it.name||"")}" style="flex:1;min-width:90px">
     <input class="lgEmail" type="email" placeholder="email" value="${escapeHtml(it.email||"")}" style="flex:1.4;min-width:130px">
     <input class="lgCode" type="text" placeholder="code perso" value="${escapeHtml(it.code||"")}" style="flex:1;min-width:100px">
-    <select class="lgRole" style="flex:1;min-width:130px">${roles.map(r=>`<option value="${r[0]}" ${r[0]===curRole?"selected":""}>${r[1]}</option>`).join("")}</select>
+    <select class="lgRole" style="flex:1;min-width:130px">${roles.map(r=>`<option value="${r[0]}" ${r[0]===curSel?"selected":""}>${r[1]}</option>`).join("")}</select>
     <button type="button" class="xrow" onclick="this.closest('.lgrow').remove()">✕</button>
     ${loginLinkBadges(it.name, curRole)}
   </div>`; }
@@ -1783,7 +1784,7 @@ async function saveSettings(){
   SET_KEYS.forEach(k=>{ SETTINGS[k]=[...document.querySelectorAll(`#settingsBox .li-${k} input`)].map(i=>i.value.trim()).filter(Boolean); });
   SETTINGS.offers=[...document.querySelectorAll('#offerBox .offrow')].map(r=>({emoji:(r.querySelector('.ofEmoji').value||"").trim(), name:r.querySelector('.ofName').value.trim(), price:Number(r.querySelector('.ofPrice').value)||0, months:Number(r.querySelector('.ofMonths').value)||0, sessions:Number(r.querySelector('.ofSess').value)||0, illim:!!(r.querySelector('.ofIllim')&&r.querySelector('.ofIllim').checked)})).filter(x=>x.name);
   SETTINGS.setterGoals=[...document.querySelectorAll('#goalBox .goalrow')].map(r=>({who:r.querySelector('.glWho').value, label:r.querySelector('.glLabel').value.trim(), key:r.querySelector('.glKey').value, target:Number(r.querySelector('.glTarget').value)||0})).filter(x=>x.label);
-  const _gl=[...document.querySelectorAll('#loginBox .lgrow')].map(r=>({name:r.querySelector('.lgName').value.trim(), email:(r.querySelector('.lgEmail').value||"").trim().toLowerCase(), code:(r.querySelector('.lgCode').value||"").trim(), role:r.querySelector('.lgRole').value})).filter(x=>x.email&&x.code);
+  const _gl=[...document.querySelectorAll('#loginBox .lgrow')].map(r=>({name:r.querySelector('.lgName').value.trim(), email:(r.querySelector('.lgEmail').value||"").trim().toLowerCase(), code:(r.querySelector('.lgCode').value||"").trim(), role:String(r.querySelector('.lgRole').value||"").split(":")[0], _chan:String(r.querySelector('.lgRole').value||"").split(":")[1]||""})).filter(x=>x.email&&x.code);
   // 🛡️ ANTI-ÉCRASEMENT : on ne remplace la liste d'identifiants QUE s'il y a au moins une ligne. Une liste vide (Firebase pas encore chargé, ou tout supprimé par erreur) ne peut PLUS écraser les identifiants existants.
   const _loginsEmpty=(_gl.length===0);
   if(!_loginsEmpty) SETTINGS.logins=_gl;
@@ -1824,12 +1825,16 @@ async function saveSettings(){
   SETTINGS.checks=[...document.querySelectorAll('#checkBox .chkrow')].map(r=>{ const label=r.querySelector('.chkLabel').value.trim(); const key=r.getAttribute('data-key')||slugKey(label); return {key,label}; }).filter(x=>x.label);
   // 🔗 Rattachement auto : un identifiant Setter/Closer/Coach dont le prénom n'existe NULLE PART dans l'équipe → ajouté à l'équipe (EOD) + fiche de paie par défaut (dès ce mois).
   // On ne touche à aucune personne déjà existante (active ou archivée) → aucun chiffre existant ne bouge.
-  const _linked=[];
+  const _linked=[]; let _teamTouched=false; const _chanTitle={"":"Setter Insta", linkedin:"Setter Linkedin", appel:"Setter Appel"};
   if(!_loginsEmpty){ _gl.forEach(l=>{ if(!l.name || ["setter","closer","coach"].indexOf(l.role)<0) return;
-    if((CONFIG.TEAM||[]).some(t=>eqName(t.name,l.name))) return;
-    const title=ROLE_LABEL[l.role]||"Membre"; CONFIG.TEAM.push({name:l.name, title, role:l.role}); ensureInPayList(l.name, l.role, title); _linked.push(l.name); }); }
+    const tm=(CONFIG.TEAM||[]).find(t=>eqName(t.name,l.name));
+    if(tm){ // déjà dans l'équipe : si c'est un setter actif et que tu as changé son canal ici → on met à jour son intitulé (donc son EOD)
+      if(l.role==="setter" && tm.role==="setter" && !tm.archived){ const want=l._chan==="linkedin"?"linkedin":l._chan==="appel"?"appel":"insta"; if(memberChannel(tm)!==want){ tm.title=_chanTitle[l._chan||""]; _teamTouched=true; } }
+      return; }
+    const title=l.role==="setter"?_chanTitle[l._chan||""]:(ROLE_LABEL[l.role]||"Membre"); CONFIG.TEAM.push({name:l.name, title, role:l.role}); ensureInPayList(l.name, l.role, title); _linked.push(l.name); _teamTouched=true; }); }
+  _gl.forEach(l=>{ delete l._chan; });
   const m=$("settingsMsg"); m.className="msg"; m.style.display="block"; m.textContent="Enregistrement…";
-  if(_linked.length){ await saveTeamCfg(); try{ rebuildMemberSelect(); }catch(e){} }
+  if(_teamTouched){ await saveTeamCfg(); try{ rebuildMemberSelect(); }catch(e){} }
   const _payload={isSettings:true, ...SETTINGS};
   if(_loginsEmpty) delete _payload.logins; // liste vide → on NE touche PAS aux identifiants déjà en base (merge les conserve)
   try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set(_payload,{merge:true});
