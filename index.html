@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 b</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 c</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -846,6 +846,7 @@ const FORMS = {
     { key:"improve",         label:"📈 Ce que tu aurais pu faire de mieux aujourd'hui", type:"textarea" },
     { key:"noshow_called",   label:"📞 No-shows de la veille rappelés (nb)", type:"number" },
     { key:"rdv_confirmed",   label:"✅ RDV du lendemain confirmés en appel (nb)", type:"number" },
+    { key:"calls_drive", label:"📁 Tous mes calls du jour sont déposés sur le Drive (coche aussi si aucun call aujourd'hui) — obligatoire", type:"check" },
     { key:"mood",            label:"Ton énergie du jour ⚡️",               type:"mood" },
   ],
   // Setter DM / setting écrit (Insta / LinkedIn).
@@ -875,6 +876,7 @@ const FORMS = {
     { key:"calls_booked", label:"📅 Nb calls book (total)",       type:"number" },
     { key:"booked",       label:"📋 RDV pris aujourd'hui (nom + source + vérifié)", type:"booked" },
     { key:"debrief",      label:"📝 Débrief de la journée",       type:"textarea" },
+    { key:"calls_drive", label:"📁 Tous mes calls du jour sont déposés sur le Drive (coche aussi si aucun call aujourd'hui) — obligatoire", type:"check" },
     { key:"mood",         label:"Ton énergie du jour ⚡️",        type:"mood" },
   ],
   coach:[
@@ -2818,6 +2820,7 @@ function eodWaMessage(role,name,date,P){ P=P||{};
     const extra=[];
     if(role==="setter"){ const bk=Array.isArray(P.booked)?P.booked:[];
       if(bk.length) extra.push("RDV pris : "+bk.map(b=>b.name+(b.src?" ["+b.src+"]":"")+(b.kind?" ("+b.kind+")":"")+(b.verified?" ✓":"")).join(", ")); }
+    if(P.calls_drive) extra.push("Calls déposés sur le Drive : ✅");
     const deb=fv("debrief"); if(deb) extra.push("Débrief : "+deb);
     const en=fv("mood"); if(en) extra.push("Énergie du jour : "+en);
     if(extra.length) msg+="\n\n"+extra.join("\n");
@@ -2850,6 +2853,8 @@ async function submitEod(){
   const name=$("member").value, role=eodRoleFor(), rdate=$("rdate").value, msg=$("formMsg");
   const payload=gatherEodPayload(role,name);
   if(role==="closer"){ const ve=validateCalls(payload.calls); if(ve){ msg.className="msg err"; msg.style.display="block"; msg.textContent="⚠️ "+ve; return; } }
+  // 📁 Dépôt des calls sur le Drive : case OBLIGATOIRE chaque soir (closer + setter appel)
+  if(eodFields(role,name).some(f=>f.key==="calls_drive") && !payload.calls_drive){ msg.className="msg err"; msg.style.display="block"; msg.textContent="⚠️ Dépose tes calls sur le Drive puis coche la case « déposés sur le Drive » avant d'envoyer."; const cb=$("f_calls_drive"); if(cb){ try{ cb.closest("label").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} } return; }
   if(!fbReady()){ msg.className="msg err"; msg.textContent="Backend non configuré."; return; }
   initFirebase(); msg.className="msg"; msg.style.display="block"; msg.textContent="Envoi…";
   try{
