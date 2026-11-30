@@ -421,7 +421,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 26/11/2026 b</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -777,9 +777,9 @@ const MOODS = [
 const CALL_SOURCES = ["Instagram","LinkedIn","Typeform","Setting closer"];
 const CALL_RESULTS = ["Show-up","Closé","R2","Follow-up","Non qualifié","No pitch","No-show","Reporté","Disqualifié"];
 // PRÉSENT = le prospect s'est présenté (sert au taux de présence + lead setter). No-show / Reporté / Disqualifié = pas présent.
-const CALL_SHOWN = new Set(["Show-up","Closé","R2","Follow-up","Non qualifié","No pitch"]);
+const CALL_SHOWN = new Set(["Show-up","Closé","No sale","R2","Follow-up","Non qualifié","No pitch"]);
 // QUALIFIÉ = présent ET qualifié (prêt à être pitché). R2 / Non qualifié / No pitch = présents mais PAS « shows qualifiés ».
-const CALL_QUALIFIED = new Set(["Show-up","Closé"]);
+const CALL_QUALIFIED = new Set(["Show-up","Closé","No sale"]);
 const SRC_SETTER = { "Instagram":"Ilyas", "LinkedIn":"Lucas" };
 /* Leads d'Ilyas DÉJÀ VÉRIFIÉS par Léa (juin) — comptent comme leads payés, archivés dans sa fiche */
 const CALL_SEED=[
@@ -793,7 +793,7 @@ const CALL_SEED=[
 const FORMS = {
   // CLOSER — EOD du soir. Les DATAS (résa/shows/pitch/disqual/vente) se calculent depuis les calls remontés (et alimentent les Analytics).
   closer:[
-    { key:"calls_log",       label:"📞 Tes appels du jour (prospect · source · résultat) — c'est ça qui remplit tes datas", type:"calls" },
+    { key:"calls_log",       label:"📞 Tes appels du jour (nom prénom · source · résultat) — c'est ça qui remplit tes datas", type:"calls" },
     { key:"n_pitch",         label:"🎤 Nombre de pitchs (optionnel — sinon calculé auto)", type:"number" },
     { key:"cash_day",        label:"🏦 Collecté aujourd'hui (€)",          type:"number" },
     { key:"cash_gen_day",    label:"💰 Généré aujourd'hui (€)",            type:"number" },
@@ -931,7 +931,23 @@ function dailyMotivation(name){ const s=_streakDays();
       <div style="position:relative;z-index:2;font-size:26px;font-weight:900;margin-top:2px;line-height:1.1">${s} <span style="font-size:15px;font-weight:700;opacity:.9">jour${s>1?'s':''} d'affilée ${s>0?'🔥':''}</span></div>
       ${flies}
     </div>`; }
-function renderSetterGoals(name){ const w=$("setterGoalsWrap"); if(w) w.innerHTML=dailyMotivation(name); }
+/* 🎯 CLOSING NET : uniquement les calls PRÉSENTS, chaque prospect compté UNE fois (pas de doublon),
+   sans les follow-ups en cours (Follow-up / R2) ni les non qualifiés. Taux = ventes ÷ (ventes + no sale). */
+function prospectStatuses(eods){ const pk=v=>noAcc(v||"").split(/\s+/).filter(Boolean).sort().join(" "); const byP=new Map();
+  (eods||[]).slice().sort((a,b)=>String(a.report_date||"").localeCompare(String(b.report_date||""))).forEach(x=>callsArr(x).forEach(c=>{ if(!c) return; if(typeof junkName==="function" && junkName(c.p) && !c.res) return; const k=pk(c.p); if(!k) return; const cur=byP.get(k);
+    if(cur && cur.res==="Closé") return;                                             // une vente reste une vente
+    const o={src:(c.src||"(sans source)"), res:c.res||""};
+    if(CALL_SHOWN.has(c.res)) byP.set(k,o);                                          // présent → dernier résultat connu
+    else if(!cur || (!CALL_SHOWN.has(cur.res) && (c.res==="No-show" || cur.res!=="No-show"))) byP.set(k,o); }));
+  return [...byP.values()].map(o=>{ const r=o.res; o.st = r==="Closé"?"sale" : (r==="Follow-up"||r==="R2")?"fu" : (r==="Non qualifié"||r==="No pitch")?"nq" : CALL_SHOWN.has(r)?"lost" : r==="No-show"?"noshow" : "other"; return o; }); }
+function netOf(list){ const n=k=>list.filter(o=>o.st===k).length; const sale=n("sale"), lost=n("lost"), fu=n("fu"), nq=n("nq"), noshow=n("noshow"); const base=sale+lost, shows=sale+lost+fu+nq;
+  return {n:list.length, sale, lost, fu, nq, noshow, shows, base, pct: base?Math.round(sale/base*100):null, pres:(shows+noshow)?Math.round(shows/(shows+noshow)*100):null}; }
+function closingNet(eods){ return netOf(prospectStatuses(eods)); }
+function closingNetCard(name){ const M=monthStr(); const src=(Array.isArray(MY_EODS)&&MY_EODS.length)?MY_EODS:(EODS||[]);
+  const k=closingNet(src.filter(x=>x.role==="closer" && eqName(x.member,name) && (x.report_date||"").slice(0,7)===M));
+  return `<div class="card" style="margin:0 0 12px;padding:12px 14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;opacity:.75">🎯 Ton closing du mois</div><div style="font-size:24px;font-weight:900;line-height:1.15">${k.pct==null?"—":k.pct+" %"} <span class="sub2" style="font-size:12.5px;font-weight:600">${k.sale} vente${k.sale>1?"s":""} sur ${k.base} call${k.base>1?"s":""} décidé${k.base>1?"s":""}</span></div></div>
+    <div class="sub2" style="font-size:11.5px;text-align:right">Non comptés : ${k.fu} follow-up en cours · ${k.nq} non qualifié${k.nq>1?"s":""}<br>Présents uniquement, 1 fois par prospect</div></div></div>`; }
+function renderSetterGoals(name){ const w=$("setterGoalsWrap"); if(w) w.innerHTML=dailyMotivation(name)+((typeof eodRoleFor==="function" && eodRoleFor()==="closer")?closingNetCard(name):""); }
 function inImmersive(id){ return (SETTINGS.immersives||[]).some(d=>(d.clients||[]).includes(id)); }
 function immDaysFor(id){ return (SETTINGS.immersives||[]).filter(d=>(d.clients||[]).includes(id)).map(d=>(d.date?dayLabel(d.date):"date à définir")+(d.lieu?" · "+d.lieu:"")).join(" · ")||"inscrit"; }
 // Version de l'offre : v2 = appels illimités (pas de total à respecter). Tout client sans le champ = v1 (limité).
@@ -967,14 +983,78 @@ function prospectNames(){ const set=new Set();
   (EODS||[]).forEach(x=>{ (typeof callsArr==="function"?callsArr(x):[]).forEach(c=>{ if(c&&c.p) set.add(String(c.p).trim()); }); (typeof bookedArr==="function"?bookedArr(x):[]).forEach(b=>{ if(b&&b.name) set.add(String(b.name).trim()); }); });
   return [...set].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr")); }
 function ensureProspectDL(){ let dl=document.getElementById("prospectDL"); if(!dl){ dl=document.createElement("datalist"); dl.id="prospectDL"; document.body.appendChild(dl); } dl.innerHTML=prospectNames().map(n=>`<option value="${escapeHtml(n)}"></option>`).join(""); }
-function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensureProspectDL(); box.insertAdjacentHTML("beforeend",
-  `<div class="drow callRow">
-    <input class="cP" type="text" autocomplete="off" placeholder="Prospect" value="${escapeHtml(d.p||'')}" style="flex:1.4">
-    <select class="cS" style="flex:1.3">${(function(){ let opts=(SETTINGS.callSources&&SETTINGS.callSources.length)?SETTINGS.callSources.slice():CALL_SOURCES.slice(); if(d.src&&!opts.includes(d.src)) opts.unshift(d.src); return opts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`).join(""); })()}</select>
-    <select class="cR" style="flex:1.1">${CALL_RESULTS.map(o=>`<option ${o===d.res?'selected':''}>${o}</option>`).join("")}</select>
-    <button type="button" class="xrow" onclick="this.closest('.callRow').remove()">✕</button>
-  </div>`); }
-function gatherCalls(){ return [...document.querySelectorAll("#callRows .callRow")].map(r=>({ p:r.querySelector('.cP').value.trim(), src:r.querySelector('.cS').value, res:r.querySelector('.cR').value })).filter(x=>x.p||x.res); }
+/* 📞 APPEL CLOSER — résultat en 2 temps : Sale / No sale / Follow-up (3 types) / R1 reporté / No-show.
+   On garde « res » (ancien champ) calculé automatiquement → toutes les stats existantes continuent de marcher sans bouger. */
+const CALL_OUT = [["sale","✅ Sale (closé)"],["nosale","❌ No sale"],["fu","🔁 Follow-up"],["r1","📅 R1 reporté (pas dispo, reprogrammé)"],["noshow","👻 No-show"]];
+const NQ_REASONS = ["Budget insuffisant (moins de 3K)","Pas de tréso dispo","Pas seul décisionnaire","Un acteur de la vente absent","Autre"];
+const FU_TYPES = { logistique:{l:"Logistique (prêt…)", rdv:false}, reflexion:{l:"Réflexion", rdv:false}, r2:{l:"R2 — cycle de vente", rdv:true}, r1:{l:"R1 reporté", rdv:true}, noshow:{l:"No-show à recaler", rdv:true} };
+function callOutOf(d){ d=d||{}; if(d.out) return d.out; const r=d.res||""; if(!r) return ""; if(r==="Closé") return "sale"; if(r==="No sale"||r==="Non qualifié") return "nosale"; if(r==="No-show") return "noshow"; if(r==="Reporté") return "r1"; return "old:"+r; } // anciens résultats (Show-up, R2, Follow-up, No pitch, Disqualifié) gardés tels quels
+function callResOf(out,sub){ if(out==="sale") return "Closé"; if(out==="nosale") return sub==="nq"?"Non qualifié":"No sale"; if(out==="fu") return sub==="r2"?"R2":"Follow-up"; if(out==="r1") return "Reporté"; if(out==="noshow") return "No-show"; if(out&&out.indexOf("old:")===0) return out.slice(4); return ""; }
+function callSubRender(row, d){ const box=row.querySelector('.cSub'); if(!box) return; const out=row.querySelector('.cO').value;
+  const cur={ sub:(row.querySelector('.cSubSel')||{}).value, detail:(row.querySelector('.cDet')||{}).value, date:(row.querySelector('.cDate')||{}).value, why:[...row.querySelectorAll('.cWhy:checked')].map(e=>e.value) };
+  d=d||{}; const why=Array.isArray(d.why)?d.why:cur.why; const sub=d.sub!=null?d.sub:(cur.sub||""), detail=d.detail!=null?d.detail:(cur.detail||""), date=d.date!=null?d.date:(cur.date||"");
+  const det=ph=>`<input class="cDet" type="text" placeholder="${ph}" value="${escapeHtml(detail)}" style="flex:2;min-width:150px;margin:0">`;
+  const dt=lab=>`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:700;white-space:nowrap">${lab}<input class="cDate" type="date" value="${escapeHtml(date)}" style="width:auto;margin:0;padding:7px 8px"></label>`;
+  const sel=(opts,v)=>`<select class="cSubSel" style="flex:1.4;min-width:170px;margin:0" onchange="callSubRender(this.closest('.callRow'))">${opts.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join("")}</select>`;
+  let h="";
+  if(out==="nosale"){ const v=(sub==="nq")?"nq":"ni"; h=sel([["ni","Pas intéressé"],["nq","Non qualifié"]],v)+det(v==="nq"?"Précision (optionnel)":"Détail à préciser (pourquoi ?)")
+      + (v==="nq"?`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:2px"><span class="sub2" style="font-weight:700;flex-basis:100%">Pourquoi non qualifié ? (coche la ou les raisons)</span>${NQ_REASONS.map(r=>`<label class="ck" style="margin:0;white-space:nowrap"><input class="cWhy" type="checkbox" value="${escapeHtml(r)}" ${why.indexOf(r)>=0?'checked':''}>${escapeHtml(r)}</label>`).join("")}</div>`:""); }
+  else if(out==="fu"){ const v=["logistique","reflexion","r2"].indexOf(sub)>=0?sub:"";
+    h=sel([["","— quel follow-up ? —"],["logistique","Logistique — attente (déblocage de prêt…)"],["reflexion","Réflexion — n'a pas closé, doit réfléchir"],["r2","Cycle de vente pas terminé → R2"]],v)
+      + (v==="r2"?dt("📅 Date du R2"):(v?dt("⏳ Deadline"):"")) + (v?det(v==="logistique"?"Ce qu'on attend (prêt, déblocage…)":v==="reflexion"?"Sur quoi il/elle réfléchit":"Où on en est"):"")
+      + (v==="r2"?`<div class="hint" style="flex-basis:100%;margin:0">Pas de deadline : le prochain RDV est posé dans ton calendrier de follow-ups.</div>`:(v?`<div class="hint" style="flex-basis:100%;margin:0">La deadline s'affiche en haut, dans tes follow-ups.</div>`:"")); }
+  else if(out==="r1"){ h=dt("📅 Nouveau RDV (si déjà calé)")+det("Note (optionnel)"); }
+  else if(out==="noshow"){ const v=sub==="resched"?"resched":""; h=sel([["","No-show"],["resched","No-show mais reschedule"]],v)+(v?dt("📅 Nouveau RDV"):""); }
+  box.innerHTML=h; box.style.display=h?"flex":"none"; }
+function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensureProspectDL(); const out=callOutOf(d);
+  const outs=CALL_OUT.slice(); if(out.indexOf("old:")===0) outs.push([out,"(ancien) "+out.slice(4)]);
+  box.insertAdjacentHTML("beforeend",
+  `<div class="callRow" style="border:1px solid var(--line);border-radius:12px;padding:2px 9px 9px;margin-top:8px;background:rgba(255,255,255,.02)">
+    <div class="drow">
+      <input class="cP" type="text" list="prospectDL" autocomplete="off" placeholder="Nom Prénom" value="${escapeHtml(d.p||'')}" style="flex:1.4;min-width:130px">
+      <select class="cS" style="flex:1.1">${(function(){ let opts=(SETTINGS.callSources&&SETTINGS.callSources.length)?SETTINGS.callSources.slice():CALL_SOURCES.slice(); if(d.src&&!opts.includes(d.src)) opts.unshift(d.src); return opts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`).join(""); })()}</select>
+      <select class="cO" style="flex:1.4" onchange="callSubRender(this.closest('.callRow'))"><option value="">— résultat —</option>${outs.map(o=>`<option value="${escapeHtml(o[0])}" ${o[0]===out?'selected':''}>${escapeHtml(o[1])}</option>`).join("")}</select>
+      <button type="button" class="xrow" onclick="this.closest('.callRow').remove()">✕</button>
+    </div>
+    <div class="cSub" style="display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px"></div>
+  </div>`);
+  callSubRender(box.lastElementChild, {sub:d.sub||(d.res==="Non qualifié"?"nq":""), detail:d.detail||"", date:d.date||"", why:Array.isArray(d.why)?d.why:[]}); }
+function gatherCalls(){ return [...document.querySelectorAll("#callRows .callRow")].map(r=>{ const out=r.querySelector('.cO').value; const g=c=>{ const e=r.querySelector(c); return e?String(e.value||"").trim():""; };
+    const o={ p:r.querySelector('.cP').value.trim(), src:r.querySelector('.cS').value, res:callResOf(out,g('.cSubSel')) };
+    if(out && out.indexOf("old:")!==0){ o.out=out; o.sub=(out==="nosale"&&!g('.cSubSel'))?"ni":g('.cSubSel'); o.detail=g('.cDet'); o.date=g('.cDate'); if(out==="nosale"&&o.sub==="nq") o.why=[...r.querySelectorAll('.cWhy:checked')].map(e=>e.value); }
+    return o; }).filter(x=>x.p||x.res); }
+function callLabel(c){ if(!c) return ""; let d=""; if(c.date){ try{ d=new Date(c.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}); }catch(e){ d=c.date; } } const det=c.detail?" : "+c.detail:"";
+  switch(c.out){
+    case "sale": return "Sale ✅";
+    case "nosale": return "No sale — "+(c.sub==="nq"?"non qualifié"+((c.why&&c.why.length)?" ("+c.why.join(", ")+")":""):"pas intéressé")+det;
+    case "fu": return c.sub==="r2" ? "R2 — cycle de vente pas terminé"+(d?" · RDV "+d:"")+det : "Follow-up "+(c.sub==="logistique"?"logistique":"réflexion")+(d?" · deadline "+d:"")+det;
+    case "r1": return "R1 reporté"+(d?" · nouveau RDV "+d:"")+det;
+    case "noshow": return c.sub==="resched" ? "No-show, reschedule"+(d?" · "+d:"") : "No-show"; }
+  return c.res||""; }
+function validateCalls(calls){ for(const c of (calls||[])){ const who=c.p||"";
+    if(!who) return "Mets le nom et prénom du prospect sur chaque appel.";
+    if(!c.res) return "Choisis le résultat de l'appel de "+who+".";
+    if(c.out==="nosale" && c.sub==="nq" && !(c.why&&c.why.length)) return "Coche la raison du « non qualifié » pour "+who+".";
+    if(c.out==="nosale" && c.sub==="nq" && c.why.indexOf("Autre")>=0 && c.why.length===1 && !c.detail) return "Tu as coché « Autre » pour "+who+" : précise la raison.";
+    if(c.out==="nosale" && c.sub!=="nq" && !c.detail) return "Précise pourquoi "+who+" n'est pas intéressé (détail).";
+    if(c.out==="fu"){ if(!c.sub) return "Choisis le type de follow-up pour "+who+".";
+      if((c.sub==="logistique"||c.sub==="reflexion") && !c.date) return "Pose une deadline pour le follow-up de "+who+".";
+      if(c.sub==="r2" && !c.date) return "Mets la date du R2 de "+who+" (prochain RDV)."; } }
+  return ""; }
+/* Après l'envoi de l'EOD : les follow-ups des appels vont tout seuls dans « Mes follow-ups » (deadline ou prochain RDV au calendrier).
+   Un prospect closé ou en no sale voit ses follow-ups ouverts cochés « fait ». */
+async function syncCallFollowups(name, calls, rdate){ if(!fbReady() || !Array.isArray(calls) || !calls.length) return; initFirebase();
+  let list=[]; try{ const d=await db.collection("setter_stats").doc("FU_"+name).get(); if(d.exists && Array.isArray(d.data().list)) list=d.data().list.slice(); }catch(e){ list=(FUPS[name]||[]).slice(); }
+  let changed=false; const key=v=>noAcc(String(v||"")).replace(/\s+/g," ").trim();
+  calls.forEach(c=>{ if(!c||!c.p||!c.out) return; const k=key(c.p);
+    if(c.out==="sale"||c.out==="nosale"){ list.forEach(f=>{ if(f && !f.done && key(f.prospect)===k){ f.done=true; changed=true; } }); return; }
+    let type=""; if(c.out==="fu" && c.sub) type=c.sub; else if(c.out==="r1" && c.date) type="r1"; else if(c.out==="noshow" && c.sub==="resched" && c.date) type="noshow";
+    if(!type) return; const note=c.detail||"";
+    const ex=list.find(f=>f && !f.done && key(f.prospect)===k);
+    if(ex){ if(ex.type!==type || (ex.date||"")!==(c.date||"") || (note && ex.note!==note)){ ex.type=type; ex.date=c.date||""; if(note) ex.note=note; changed=true; } }
+    else { list.push({prospect:c.p, date:c.date||"", note, type, done:false, from:rdate||""}); changed=true; } });
+  if(!changed) return;
+  try{ await db.collection("setter_stats").doc("FU_"+name).set({isFollowups:true, member:name, list},{merge:true}); FUPS[name]=list; if(FU_MINE.name===name){ FU_MINE.list=list.slice(); renderFuMine(); } }catch(e){} }
 function addBookRow(d){ d=d||{}; const box=$("bookRows"); if(!box) return; ensureProspectDL();
   let srcOpts=leadSourceList(currentSetterChannel()); if(d.src&&!srcOpts.includes(d.src)) srcOpts=[d.src].concat(srcOpts); const optHtml=['<option value="">— source —</option>'].concat(srcOpts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`)).join("");
   const isAppel=currentSetterChannel()==="appel";
@@ -1757,9 +1837,10 @@ async function fuMineSave(){ const name=FU_MINE.name; if(!name) return;
   try{ await db.collection("setter_stats").doc("FU_"+name).set({isFollowups:true, member:name, list:FU_MINE.list},{merge:true}); }
   catch(e){ if(e&&e.message!=="lecture seule") alert("Relance non enregistrée : "+e.message); }
 }
-function fuMineAdd(){ const p=($("fuNewP").value||"").trim(), d=$("fuNewD").value||"", n=($("fuNewN").value||"").trim();
+function fuMineAdd(){ const p=($("fuNewP").value||"").trim(), d=$("fuNewD").value||"", n=($("fuNewN").value||"").trim(), t=($("fuNewT")&&$("fuNewT").value)||"";
   if(!p){ $("fuNewP").focus(); return; }
-  FU_MINE.list.push({prospect:p, date:d, note:n, done:false}); if(d) FU_MINE.month=d.slice(0,7); FU_MINE.open=true; fuMineSave(); }
+  if(t && !d){ alert(t==="r2" ? "Mets la date du R2 (prochain RDV)." : "Pose une deadline pour ce follow-up."); $("fuNewD").focus(); return; }
+  FU_MINE.list.push({prospect:p, date:d, note:n, type:t, done:false}); if(d) FU_MINE.month=d.slice(0,7); FU_MINE.open=true; fuMineSave(); }
 function fuMineDone(i,on){ const f=FU_MINE.list[i]; if(!f) return; f.done=!!on; fuMineSave(); }
 function fuMineDate(i,v){ const f=FU_MINE.list[i]; if(!f) return; f.date=v||""; fuMineSave(); }
 function fuMineDel(i){ const f=FU_MINE.list[i]; if(!f) return; if(!confirm("Supprimer la relance « "+(f.prospect||"")+" » ?")) return; FU_MINE.list.splice(i,1); fuMineSave(); }
@@ -1793,7 +1874,7 @@ function renderFuMine(){ const w=$("fuMineWrap"); if(!w) return; const esc=escap
     const tag=f.done?'<span style="color:#7ee2a3;font-weight:700">✓ fait</span>':(st==="late"?'<span style="color:#ff9a9a;font-weight:800">en retard</span>':(st==="today"?'<span style="color:#ffb27a;font-weight:800">aujourd\'hui</span>':''));
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-top:1px dashed var(--line);${f.done?'opacity:.55':''}">
       <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1;min-width:150px;cursor:pointer"><input type="checkbox" ${f.done?'checked':''} onchange="fuMineDone(${f.i},this.checked)" style="width:auto;margin:0">
-        <span><b style="${f.done?'text-decoration:line-through':''}">${esc(f.prospect||"(sans nom)")}</b>${f.note?` <span class="sub2">— ${esc(f.note)}</span>`:""}<br><span class="sub2" style="font-size:11px">${f.date?esc(frD(f.date)):"sans date"} ${tag}</span></span></label>
+        <span><b style="${f.done?'text-decoration:line-through':''}">${esc(f.prospect||"(sans nom)")}</b>${FU_TYPES[f.type]?` <span style="font-size:10.5px;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap">${esc(FU_TYPES[f.type].l)}</span>`:""}${f.note?` <span class="sub2">— ${esc(f.note)}</span>`:""}<br><span class="sub2" style="font-size:11px">${f.date?((FU_TYPES[f.type]&&FU_TYPES[f.type].rdv)?"📅 RDV ":(FU_TYPES[f.type]?"⏳ Deadline ":""))+esc(frD(f.date)):"sans date"} ${tag}</span></span></label>
       <input type="date" value="${esc(f.date||"")}" title="Changer la date de relance" onchange="fuMineDate(${f.i},this.value)" style="width:auto;padding:6px 8px;font-size:12px;margin:0">
       <button type="button" class="xrow" title="Supprimer" onclick="fuMineDel(${f.i})">✕</button></div>`; };
   const byDate=(a,b)=>String(a.date||"9999").localeCompare(String(b.date||"9999"));
@@ -1806,7 +1887,8 @@ function renderFuMine(){ const w=$("fuMineWrap"); if(!w) return; const esc=escap
   const add=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:12.5px;margin-bottom:5px">➕ Follow-up à se souvenir</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">
       <input id="fuNewP" type="text" placeholder="Prospect" style="flex:1.4;min-width:120px;margin:0">
-      <input id="fuNewD" type="date" value="${esc(FU_MINE.sel||today)}" title="Date de relance" style="flex:1;min-width:130px;margin:0">
+      <select id="fuNewT" title="Type de follow-up" style="flex:1.3;min-width:150px;margin:0"><option value="logistique">Logistique (prêt…) — deadline</option><option value="reflexion">Réflexion — deadline</option><option value="r2">Cycle de vente → date du R2</option><option value="">Autre relance</option></select>
+      <input id="fuNewD" type="date" value="${esc(FU_MINE.sel||today)}" title="Deadline ou date du prochain RDV" style="flex:1;min-width:130px;margin:0">
       <input id="fuNewN" type="text" placeholder="Note (optionnel)" style="flex:1.6;min-width:130px;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();fuMineAdd();}">
     </div>
     <button type="button" class="addrow" onclick="fuMineAdd()">+ Ajouter la relance</button></div>`;
@@ -2384,7 +2466,7 @@ async function exportReport(){
   const eodHtml=eodSorted.map(x=>{
     const role=x.role||""; const flds=eodFields(role,x.member); const parts=[];
     flds.forEach(f=>{
-      if(f.type==="calls"){ const cl=callsArr(x); if(cl.length) parts.push("Calls: "+cl.map(c=>esc(c.p||'?')+" ("+esc(c.res||'')+")").join(", ")); return; }
+      if(f.type==="calls"){ const cl=callsArr(x); if(cl.length) parts.push("Calls: "+cl.map(c=>esc(c.p||'?')+" ("+esc(callLabel(c))+")").join(", ")); return; }
       if(f.type==="srccount"){ const a=srcArr(x); if(a.length){ const tot=a.reduce((s,z)=>s+(Number(z.n)||0),0); parts.push("Contactés ("+tot+"): "+a.map(z=>esc(z.src||'?')+" "+(z.n||0)).join(", ")); } return; }
       if(f.type==="booked"){ const b=bookedArr(x); if(b.length) parts.push("RDV pris: "+b.map(z=>esc(z.name||'?')+(z.src?" ["+esc(z.src)+"]":"")+(z.verified?" ✓":"")).join(", ")); return; }
       if(f.type==="coaching"){ const co=x.payload&&x.payload.coaching; if(Array.isArray(co)&&co.length){ const p2=co.map(o=>{ const d=(o.sess&&o.sess.length)?o.sess.map(s=>esc(s.coach||'?')+" ×"+(s.n||1)).join("/"):(o.done!=null?o.done+"/"+o.total:""); return d?esc(o.name)+": "+d:""; }).filter(Boolean); if(p2.length) parts.push("Coaching: "+p2.join(" · ")); } return; }
@@ -2510,7 +2592,7 @@ function onMember(){
       const chips=MOODS.map(mo=>`<button type="button" class="mood" data-for="f_${f.key}" data-v="${mo.v}" onclick="pickMood(this,'${mo.v}')">${mo.e}<span class="ml">${mo.l}</span></button>`).join("");
       inp=`<div class="moods">${chips}</div><input type="hidden" id="f_${f.key}" value="">`;
     } else if(f.type==="calls"){
-      inp=`<div id="callRows"></div><button type="button" class="addrow" onclick="addCallRow()">+ Ajouter un call</button>`;
+      inp=`<div class="hint" style="margin:2px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><b>🎯 Qualifié</b> = budget <b>+3K</b> ou tréso dispo · <b>seul décisionnaire</b> ou tous les acteurs de la vente présents.<br><b>Follow-up</b> : <b>Logistique</b> (attente, déblocage de prêt…) et <b>Réflexion</b> → pose une <b>deadline</b> · <b>Cycle de vente pas terminé</b> → pas de deadline, tu poses la <b>date du R2</b>.</div><div id="callRows"></div><button type="button" class="addrow" onclick="addCallRow()">+ Ajouter un call</button>`;
     } else if(f.type==="booked"){
       inp=`<div id="bookRows"></div><button type="button" class="addrow" onclick="addBookRow()">+ Ajouter un RDV pris</button>`;
     } else if(f.type==="srccount"){
@@ -2565,7 +2647,7 @@ let MY_EODS=null; // tout l'historique EOD de la personne connectée (chargé à
 // Résumé lisible d'un EOD (mêmes règles que le rapport exporté) → liste de lignes « Label : valeur ».
 function eodSummaryList(x){ const role=x.role||""; const flds=eodFields(role,x.member); const esc=escapeHtml; const parts=[];
   flds.forEach(f=>{
-    if(f.type==="calls"){ const cl=callsArr(x); if(cl.length) parts.push("📞 Calls : "+cl.map(c=>esc(c.p||'?')+" ("+esc(c.res||'')+")").join(", ")); return; }
+    if(f.type==="calls"){ const cl=callsArr(x); if(cl.length) parts.push("📞 Calls : "+cl.map(c=>esc(c.p||'?')+" ("+esc(callLabel(c))+")").join(", ")); return; }
     if(f.type==="srccount"){ const a=srcArr(x); if(a.length){ const tot=a.reduce((s,z)=>s+(Number(z.n)||0),0); parts.push("👥 Contactés ("+tot+") : "+a.map(z=>esc(z.src||'?')+" "+(z.n||0)).join(", ")); } return; }
     if(f.type==="booked"){ const b=bookedArr(x); if(b.length) parts.push("📋 RDV pris : "+b.map(z=>esc(z.name||'?')+(z.src?" ["+esc(z.src)+"]":"")+(z.verified?" ✓":"")).join(", ")); return; }
     if(f.type==="coaching"){ const co=x.payload&&x.payload.coaching; if(Array.isArray(co)&&co.length){ const p2=co.map(o=>{ const d=(o.sess&&o.sess.length)?o.sess.map(s=>esc(s.coach||'?')+" ×"+(s.n||1)).join("/"):(o.done!=null?o.done+"/"+o.total:""); return d?esc(o.name)+": "+d:""; }).filter(Boolean); if(p2.length) parts.push("🎓 Coaching : "+p2.join(" · ")); } return; }
@@ -2660,9 +2742,9 @@ function eodWaMessage(role,name,date,P){ P=P||{};
   let msg="";
   if(role==="closer"){
     const calls=Array.isArray(P.calls)?P.calls:[];
-    const resa=calls.length, disq=calls.filter(c=>c.res==="Disqualifié").length, shows=calls.filter(c=>CALL_QUALIFIED.has(c.res)).length, vente=calls.filter(c=>c.res==="Closé").length;
-    const pitch=fn("n_pitch")||shows;
-    msg=`📊 EOD Closer — ${name} — ${d}\n\n1) DATAS\nNombre résa : ${resa}\nNombre disqualifié : ${disq}\nNombre shows qualifiés : ${shows}\nNombre pitch : ${pitch}\nNombre vente : ${vente}\n\nCollecté : ${fn("cash_day")} €\nGénéré : ${fn("cash_gen_day")} €\n\n2) MARKETING\nProfils : ${fv("profils")||"—"}\nRaisons disqualif + feedbacks : ${fv("disqual_reasons")||"—"}\nÀ améliorer : ${fv("improve")||"—"}\n\n3) SUIVI\nNo-shows de la veille rappelés : ${fn("noshow_called")}\nRDV du lendemain confirmés (appel) : ${fn("rdv_confirmed")}`;
+    const resa=calls.length, disq=calls.filter(c=>c.res==="Disqualifié"||c.res==="Non qualifié").length, shows=calls.filter(c=>CALL_QUALIFIED.has(c.res)).length, vente=calls.filter(c=>c.res==="Closé").length;
+    const pitch=fn("n_pitch")||shows; const callLines=calls.filter(c=>c&&c.p).map(c=>"- "+c.p+" : "+callLabel(c)).join("\n");
+    msg=`📊 EOD Closer — ${name} — ${d}\n\n1) DATAS\nNombre résa : ${resa}\nNombre disqualifié : ${disq}\nNombre shows qualifiés : ${shows}\nNombre pitch : ${pitch}\nNombre vente : ${vente}\n\nCollecté : ${fn("cash_day")} €\nGénéré : ${fn("cash_gen_day")} €\n\n2) MARKETING\nProfils : ${fv("profils")||"—"}\nRaisons disqualif + feedbacks : ${fv("disqual_reasons")||"—"}\nÀ améliorer : ${fv("improve")||"—"}\n\n3) SUIVI\nNo-shows de la veille rappelés : ${fn("noshow_called")}\nRDV du lendemain confirmés (appel) : ${fn("rdv_confirmed")}`+(callLines?`\n\n4) APPELS\n${callLines}`:"");
   } else if(role==="setter"){
     const ch=memberChannel(member(name)||{});
     if(ch==="appel"){
@@ -2707,6 +2789,7 @@ function copyEodWhatsapp(){
 async function submitEod(){
   const name=$("member").value, role=eodRoleFor(), rdate=$("rdate").value, msg=$("formMsg");
   const payload=gatherEodPayload(role,name);
+  if(role==="closer"){ const ve=validateCalls(payload.calls); if(ve){ msg.className="msg err"; msg.style.display="block"; msg.textContent="⚠️ "+ve; return; } }
   if(!fbReady()){ msg.className="msg err"; msg.textContent="Backend non configuré."; return; }
   initFirebase(); msg.className="msg"; msg.style.display="block"; msg.textContent="Envoi…";
   try{
@@ -2731,6 +2814,7 @@ async function submitEod(){
     }
     // 📋 On mémorise l'EOD qui VIENT d'être envoyé et on affiche son récap prêt à copier (étape ②).
     LAST_SENT_EOD={role, name, date:rdate, payload:JSON.parse(JSON.stringify(payload))};
+    if(role==="closer") syncCallFollowups(name, payload.calls, rdate);
     eodFields(role,name).forEach(f=>{ const el=$("f_"+f.key); if(el){ if(el.type==="checkbox") el.checked=false; else el.value=""; } });
     try{ showEodWa(LAST_SENT_EOD,false); const wm=$("eodWaMsg"); if(wm) wm.innerHTML="👉 Étape ② : clique sur <b>Copier</b> puis colle dans WhatsApp."; }catch(e){}
     document.querySelectorAll("#fields .mood.sel").forEach(b=>b.classList.remove("sel"));
@@ -2925,34 +3009,26 @@ async function saveCaObjectif(){ const el=$("anObjInput"); if(!el) return; const
 function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   const M=($("anMonth")&&$("anMonth").value)||monthStr();
   const monthEods=(EODS||[]).filter(x=>(x.report_date||"").slice(0,7)===M);
-  // Calls des closers dédupliqués par prospect (piste unique) → on garde le meilleur résultat
-  const rank=r=> r==="Closé"?4:(CALL_SHOWN.has(r)?3:(r==="No-show"?2:1));
-  const pk=s=>noAcc(s||"").split(/\s+/).filter(Boolean).sort().join(" ");
-  const seen=new Map();
-  monthEods.filter(x=>x.role==="closer").forEach(x=>callsArr(x).forEach(c=>{ if(junkName(c.p)&&!c.res) return; const k=pk(c.p); if(!k) return; const cur=seen.get(k); if(!cur||rank(c.res)>rank(cur.res)) seen.set(k,{src:(c.src||"(sans source)"),res:c.res}); }));
-  const pistes=[...seen.values()];
-  const leads=pistes.length, shows=pistes.filter(p=>CALL_SHOWN.has(p.res)).length, noshows=pistes.filter(p=>p.res==="No-show").length, closesTag=pistes.filter(p=>p.res==="Closé").length;
-  const honored=shows+noshows;
-  const showPct=honored?Math.round(shows/honored*100):0, closePct=leads?Math.round(closesTag/leads*100):0, closePctShow=shows?Math.round(closesTag/shows*100):0;
+  // Prospects des closers : 1 fois chacun (pas de doublon), avec leur dernier statut connu → même règle que le « closing du mois » des closers.
+  const pistes=prospectStatuses(monthEods.filter(x=>x.role==="closer")); const G=netOf(pistes);
+  const leads=G.n, shows=G.shows, noshows=G.noshow, showPct=G.pres||0;
   const realCloses=monthCloses(M).length;
   let caGen=0, caEnc=0; (CLIENTS||[]).forEach(c=>{ caEnc+=paidInMonth(c,M)||0; });
   (CLIENTS||[]).filter(c=>(c.statut||"")!=="Annulé / Litige" && closeMonth(c)===M && isRealClose(c)).forEach(c=>{ caGen+=clientMontant(c)||0; });
   let rdv=0; monthEods.filter(x=>x.role==="setter").forEach(x=>{ rdv+=(Number(x.payload&&x.payload.calls_booked)||0)||bookedArr(x).length; });
   // Par source
-  const bySrc={}; pistes.forEach(p=>{ const s=p.src||"(sans source)"; const o=bySrc[s]||(bySrc[s]={n:0,shows:0,no:0,closes:0}); o.n++; if(CALL_SHOWN.has(p.res))o.shows++; if(p.res==="No-show")o.no++; if(p.res==="Closé")o.closes++; });
-  const srcRows=Object.entries(bySrc).sort((a,b)=>b[1].n-a[1].n).map(([s,o])=>{ const sh=(o.shows+o.no)?Math.round(o.shows/(o.shows+o.no)*100):0; const cl=o.n?Math.round(o.closes/o.n*100):0; return {s,n:o.n,sh,cl}; });
+  const srcNames=[...new Set(pistes.map(p=>p.src||"(sans source)"))];
+  const srcRows=srcNames.map(sn=>{ const k=netOf(pistes.filter(p=>(p.src||"(sans source)")===sn)); return {s:sn, n:k.n, sh:k.pres, k}; }).sort((a,b)=>b.n-a.n);
   // 👤 Par closer : ses calls remontés (présence/clôture) + ses ventes réellement signées + CA généré. Un closer sans EOD (ex. Loïc) → ventes/CA affichés, taux « — ».
   const closerNames=new Set();
   (teamActive()||[]).filter(m=>m.role==="closer").forEach(m=>closerNames.add(m.name));
   (CLIENTS||[]).filter(c=>(c.statut||"")!=="Annulé / Litige" && closeMonth(c)===M && isRealClose(c) && c.closer).forEach(c=>closerNames.add((c.closer||"").trim()));
   monthEods.filter(x=>x.role==="closer" && x.member).forEach(x=>closerNames.add(x.member));
   const closerRows=[...closerNames].filter(Boolean).map(nm=>{
-    const seenC=new Map();
-    monthEods.filter(x=>x.role==="closer" && eqName(x.member,nm)).forEach(x=>callsArr(x).forEach(c=>{ if(junkName(c.p)&&!c.res) return; const k=pk(c.p); if(!k) return; const cur=seenC.get(k); if(!cur||rank(c.res)>rank(cur.res)) seenC.set(k,c.res); }));
-    const ps=[...seenC.values()]; const sh=ps.filter(r=>CALL_SHOWN.has(r)).length, no=ps.filter(r=>r==="No-show").length, clt=ps.filter(r=>r==="Closé").length;
+    const net=closingNet(monthEods.filter(x=>x.role==="closer" && eqName(x.member,nm)));
     const ventes=(CLIENTS||[]).filter(c=>(c.statut||"")!=="Annulé / Litige" && closeMonth(c)===M && isRealClose(c) && isPerson(c.closer,nm));
     const ca=ventes.reduce((s,c)=>s+(clientMontant(c)||0),0);
-    return {nm, pistes:ps.length, pres:(sh+no)?Math.round(sh/(sh+no)*100):null, clo:ps.length?Math.round(clt/ps.length*100):null, ventes:ventes.length, ca};
+    return {nm, pistes:net.n, pres:net.pres, ventes:ventes.length, ca, net};
   }).filter(r=>r.pistes>0 || r.ventes>0).sort((a,b)=>(b.ventes-a.ventes)||(b.ca-a.ca)||(b.pistes-a.pistes));
   const obj=Number(SETTINGS.caObjectif)||0, objPct=obj?Math.min(100,Math.round(caEnc/obj*100)):0;
   const kpi=(ic,lab,val,sub)=>`<div class="box"><div class="n grad-text">${val}</div><div class="l">${ic} ${lab}</div>${sub?`<div class="sub2" style="margin-top:2px">${sub}</div>`:''}</div>`;
@@ -2962,7 +3038,7 @@ function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
       ${kpi("🎯","Ventes closées",realCloses)}
       ${kpi("📅","RDV pris",rdv)}
       ${kpi("👁","Présence (show)",showPct+" %",shows+" show · "+noshows+" no-show")}
-      ${kpi("✅","Taux de clôture",closePct+" %",closesTag+" / "+leads+" pistes")}
+      ${kpi("✅","Taux de closing",(G.pct==null?"—":G.pct+" %"),G.sale+" vente"+(G.sale>1?"s":"")+" / "+G.base+" calls décidés")}
       ${kpi("💰","CA généré",eur(caGen))}
       ${kpi("💸","CA encaissé",eur(caEnc))}
     </div>
@@ -2971,18 +3047,17 @@ function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
       ${obj?`<div style="margin-top:8px"><div style="display:flex;justify-content:space-between"><b>${eur(caEnc)}</b><span class="sub2">${objPct}% de ${eur(obj)}</span></div>${bar(objPct,"linear-gradient(90deg,#ff8b47,#e04c6b)")}</div>`:`<div class="hint" style="margin-top:6px">Fixe un objectif pour voir la jauge.</div>`}
     </div>
     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">👤 Par closer — ${monthLabel(M)}</h2>
-      <div class="hint" style="margin:0 0 6px">Présence/clôture = calculées depuis les calls remontés dans les EOD. Un closer qui ne remplit pas d'EOD (ex. Loïc) affiche ses ventes & CA mais « — » sur les taux.</div>
-      ${closerRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Closer</th><th class="r">Pistes</th><th class="r">Présence</th><th class="r">Clôture</th><th class="r">Ventes</th><th class="r">CA généré</th></tr></thead><tbody>${closerRows.map(r=>`<tr><td><b>${escapeHtml(r.nm)}</b></td><td class="r">${r.pistes||"—"}</td><td class="r">${r.pres==null?"—":r.pres+"%"}</td><td class="r">${r.clo==null?"—":r.clo+"%"}</td><td class="r">${r.ventes||"—"}</td><td class="r">${r.ca?eur(r.ca):"—"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucune donnée closer ce mois.</div>'}
+      <div class="hint" style="margin:0 0 6px">Calculé depuis les appels remontés dans les EOD, <b>chaque prospect compté une seule fois</b>. <b>Closing</b> = ventes ÷ (ventes + no sale) : on ne compte <b>ni</b> les no-shows, <b>ni</b> les follow-ups en cours, <b>ni</b> les non qualifiés. Un closer qui ne remplit pas d'EOD (ex. Loïc) affiche ses ventes signées & son CA mais « — » sur les taux.</div>
+      ${closerRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Closer</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th><th class="r">Follow-up en cours</th><th class="r">Non qualifiés</th><th class="r">Ventes signées</th><th class="r">CA généré</th></tr></thead><tbody>${closerRows.map(r=>`<tr><td><b>${escapeHtml(r.nm)}</b></td><td class="r">${r.pistes||"—"}</td><td class="r">${r.pres==null?"—":r.pres+"%"}</td><td class="r">${r.net.pct==null?"—":`<b>${r.net.pct}%</b> <span class="sub2">${r.net.sale}/${r.net.base}</span>`}</td><td class="r">${r.pistes?r.net.fu:"—"}</td><td class="r">${r.pistes?r.net.nq:"—"}</td><td class="r">${r.ventes||"—"}</td><td class="r">${r.ca?eur(r.ca):"—"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucune donnée closer ce mois.</div>'}
     </div>
-    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📞 Présence & clôture (global) — ${monthLabel(M)}</h2>
-      <div class="hint" style="margin:0 0 8px">Sur les calls remontés : <b>présence</b> = % de présents sur les RDV honorés · <b>clôture par piste</b> = % de signés sur tous les prospects appelés · <b>clôture sur shows</b> = % de signés parmi ceux présents.</div>
+    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📞 Présence & closing (global) — ${monthLabel(M)}</h2>
+      <div class="hint" style="margin:0 0 8px"><b>Présence</b> = présents ÷ (présents + no-shows) · <b>Closing</b> = ventes ÷ (ventes + no sale), sur les présents uniquement, sans les follow-ups en cours ni les non qualifiés. Chaque prospect est compté une seule fois.</div>
       <div class="kv"><span class="k">👁 Taux de présence (show)</span><span class="v"><b>${showPct}%</b></span></div>${bar(showPct,"#8b5cf6")}
-      <div class="kv" style="margin-top:8px"><span class="k">✅ Taux de clôture (par piste)</span><span class="v"><b>${closePct}%</b></span></div>${bar(closePct,"#34c759")}
-      <div class="kv" style="margin-top:8px"><span class="k">🔥 Clôture sur les shows</span><span class="v"><b>${closePctShow}%</b></span></div>${bar(closePctShow,"#ff8b47")}
-      <div class="sub2" style="margin-top:8px">${leads} piste(s) unique(s) · ${shows} show · ${noshows} no-show · ${closesTag} closé(s)</div>
+      <div class="kv" style="margin-top:8px"><span class="k">🎯 Taux de closing</span><span class="v"><b>${G.pct==null?"—":G.pct+"%"}</b> <span class="sub2">${G.sale}/${G.base}</span></span></div>${bar(G.pct||0,"#34c759")}
+      <div class="sub2" style="margin-top:8px">${leads} prospect(s) unique(s) : ${G.sale} vente(s) · ${G.lost} no sale · ${G.fu} follow-up en cours · ${G.nq} non qualifié(s) · ${noshows} no-show · ${leads-shows-noshows} reporté(s)/autre</div>
     </div>
     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🌐 Par source de lead</h2>
-      ${srcRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Source</th><th class="r">Pistes</th><th class="r">Présence</th><th class="r">Clôture</th></tr></thead><tbody>${srcRows.map(r=>`<tr><td>${escapeHtml(r.s)}</td><td class="r">${r.n}</td><td class="r">${r.sh}%</td><td class="r">${r.cl}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucun call remonté ce mois.</div>'}
+      ${srcRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Source</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th></tr></thead><tbody>${srcRows.map(r=>`<tr><td>${escapeHtml(r.s)}</td><td class="r">${r.n}</td><td class="r">${r.sh==null?"—":r.sh+"%"}</td><td class="r">${r.k.pct==null?"—":`<b>${r.k.pct}%</b> <span class="sub2">${r.k.sale}/${r.k.base}</span>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucun call remonté ce mois.</div>'}
     </div>`;
 }
 /* ===================== IMPAYÉS (suivi recouvrement, visible par toute l'équipe) ===================== */
@@ -3648,7 +3723,7 @@ function openMember(name){
   const history = monthList.length ? monthList.map(x=>{
     const dd=new Date((x.report_date||today)+"T00:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
     const kvs=fields.map(f=>{
-      if(f.type==="calls"){ const cl=callsArr(x); if(!cl.length) return ""; return `<div class="kv"><span class="k">Calls (${cl.length})</span><span class="v">${aggCalls([x]).close} closé(s)</span></div>`+cl.map(c=>`<div class="kv"><span class="k">${escapeHtml(c.p||'—')} · ${escapeHtml(c.src||'')}</span><span class="v">${escapeHtml(c.res||'')}</span></div>`).join(""); }
+      if(f.type==="calls"){ const cl=callsArr(x); if(!cl.length) return ""; return `<div class="kv"><span class="k">Calls (${cl.length})</span><span class="v">${aggCalls([x]).close} closé(s)</span></div>`+cl.map(c=>`<div class="kv"><span class="k">${escapeHtml(c.p||'—')} · ${escapeHtml(c.src||'')}</span><span class="v">${escapeHtml(callLabel(c))}</span></div>`).join(""); }
       if(f.type==="srccount"){ const a=srcArr(x); if(!a.length) return ""; const tot=a.reduce((s,z)=>s+(Number(z.n)||0),0); return `<div class="kv"><span class="k">Contactés par source</span><span class="v">${tot} au total</span></div>`+a.map(z=>`<div class="kv"><span class="k">${escapeHtml(z.src||'—')}</span><span class="v">${Number(z.n)||0}</span></div>`).join(""); }
       if(f.type==="booked"){ const b=bookedArr(x); if(!b.length) return ""; return `<div class="kv"><span class="k">RDV pris (${b.length})</span><span class="v">${b.filter(z=>z.verified).length} vérifié(s)</span></div>`+b.map(z=>`<div class="kv"><span class="k">${escapeHtml(z.name||'—')}${z.src?' · '+escapeHtml(z.src):''}</span><span class="v">${z.verified?'✓ vérifié':'—'}</span></div>`).join(""); }
       if(f.type==="coaching"){ const co=x.payload&&x.payload.coaching; if(!Array.isArray(co)||!co.length) return ""; return co.map(o=>{ const detail=(o.sess&&o.sess.length)?o.sess.map(s=>escapeHtml(s.coach||'?')+" ×"+(s.n||1)).join(", "):(o.done!=null?(o.done+" / "+o.total):""); return detail?`<div class="kv"><span class="k">${escapeHtml(o.name||'')}</span><span class="v">${detail}</span></div>`:""; }).join(""); }
