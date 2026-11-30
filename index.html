@@ -79,6 +79,26 @@
   @keyframes mfly{0%{transform:translateY(0) rotate(-8deg); opacity:0} 12%{opacity:.95} 80%{opacity:.85} 100%{transform:translateY(-110px) rotate(16deg); opacity:0}}
   @media (prefers-reduced-motion:reduce){ .moneycard .mfly{animation:none; display:none} }
   /* NAV animée */
+  /* Boutons de choix (résultat d'appel, type de follow-up, raisons) */
+  .chips{display:flex; flex-wrap:wrap; gap:7px}
+  .chipb{border:1.5px solid var(--line); background:rgba(255,255,255,.04); color:var(--txt); border-radius:999px; padding:10px 15px; font-size:13.5px; font-weight:700; cursor:pointer; transition:transform .08s, background .15s, border-color .15s; user-select:none; display:inline-flex; align-items:center; gap:6px; margin:0; width:auto; font-family:inherit; line-height:1.2}
+  .chipb:hover{border-color:rgba(255,255,255,.28)}
+  .chipb:active{transform:scale(.94)}
+  .chipb.on{background:#fff; color:#111; border-color:#fff; animation:pop .25s ease}
+  .chipb.on[data-c="sale"]{background:#34c759; border-color:#34c759; color:#06240f}
+  .chipb.on[data-c="nosale"]{background:#ff5a4d; border-color:#ff5a4d; color:#fff}
+  .chipb.on[data-c="fu"]{background:#ffb347; border-color:#ffb347; color:#2b1a00}
+  .chipb.on[data-c="r1"]{background:#8fc4ff; border-color:#8fc4ff; color:#06203a}
+  .chipb.on[data-c="noshow"]{background:#8b8a96; border-color:#8b8a96; color:#fff}
+  .chipb.sm{padding:8px 12px; font-size:12.5px}
+  .chipb input{display:none}
+  .callRow{border:1px solid var(--line); border-radius:16px; padding:4px 12px 12px; margin-top:10px; background:rgba(255,255,255,.025)}
+  .callRow .clab{font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:12px 0 7px}
+  .qualbox{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 6px}
+  .qualbox>div{border:1px solid var(--line); border-radius:14px; padding:11px 13px; background:rgba(255,255,255,.03)}
+  .qualbox .qt{font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+  .qualbox .ql{font-size:13.5px; font-weight:600; line-height:1.45}
+  @media (max-width:560px){ .qualbox{grid-template-columns:1fr} }
   .nav{position:fixed; bottom:0; left:0; right:0; z-index:50; display:flex;
     background:rgba(11,11,14,.86); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-top:1px solid var(--line)}
   .nav button{flex:1; background:none; border:none; color:var(--faint); padding:11px 4px 20px; font-size:11px; font-weight:600; cursor:pointer; position:relative; transition:color .25s}
@@ -357,6 +377,30 @@
   details.accat .catdet .acrow{padding:6px 0;font-size:12.5px}
   .acrow{flex-wrap:wrap}
   /* mobile polish */
+  /* 💻 ORDINATEUR : menu à gauche, contenu large. 📱 TÉLÉPHONE : barre en bas qui défile. */
+  @media (min-width:1000px){
+    body.logged{padding-left:236px; padding-bottom:48px}
+    body.logged .nav{top:0; bottom:0; right:auto; width:236px; flex-direction:column; justify-content:flex-start; gap:3px; padding:22px 12px 16px; border-top:0; border-right:1px solid var(--line); overflow-y:auto}
+    body.logged .nav::before{content:"Menu"; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); padding:0 14px 10px}
+    body.logged .nav button{flex:0 0 auto; display:flex; align-items:center; gap:12px; text-align:left; font-size:14.5px; font-weight:600; padding:12px 14px; border-radius:12px; color:var(--muted)}
+    body.logged .nav button.hide{display:none}
+    body.logged .nav button .ic{display:inline-block; font-size:18px; margin:0; width:24px; text-align:center}
+    body.logged .nav button::after{display:none}
+    body.logged .nav button:hover{background:rgba(255,255,255,.05); color:var(--txt)}
+    body.logged .nav button.active{background:rgba(255,255,255,.09); color:var(--txt)}
+    body.logged .wrap, body.logged header.top{max-width:1080px}
+    body.logged .wrap{padding:16px 32px}
+    body.logged header.top{padding:24px 32px 8px}
+    body.logged header.top h1{font-size:21px}
+    body.logged #view-form{max-width:820px}
+    body.logged h2{font-size:17px}
+    body.logged .card{padding:22px 24px}
+  }
+  @media (max-width:999px){
+    .nav{overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+    .nav::-webkit-scrollbar{display:none}
+    .nav button{flex:1 0 66px}
+  }
   @media(max-width:560px){
     .nav button{font-size:9.5px;padding:9px 1px 18px;letter-spacing:-.2px}
     .nav button .ic{font-size:17px;margin-bottom:2px}
@@ -421,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 b</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -919,11 +963,14 @@ function setterGoalsBlock(name){ if(member(name).role!=="setter") return ""; con
   return `<div class="card" style="margin:0 0 12px"><h2 style="font-size:15px;margin:0 0 6px">🎯 Mes objectifs — ${monthLabel(M)}</h2>${rows}<div class="hint">Se met à jour tout seul quand tu envoies tes EOD du mois.</div></div>`; }
 // ⭐ Phrase du jour — motivante, change chaque jour, un peu gamifiée. Même phrase toute la journée pour une personne (déterministe par date+nom).
 // 🔥 Série EOD : nb de jours consécutifs (en remontant depuis aujourd'hui, ou hier si pas encore fait) où la personne a envoyé son EOD.
-function _streakDays(){ const arr=(Array.isArray(MY_EODS)?MY_EODS:[]); const set=new Set(arr.map(x=>String(x.report_date||"").slice(0,10)).filter(Boolean)); if(!set.size) return 0;
-  let d=new Date(todayStr()+"T12:00:00"); if(!set.has(ymdLocal(d))) d.setDate(d.getDate()-1); let n=0;
-  while(set.has(ymdLocal(d)) && n<999){ n++; d.setDate(d.getDate()-1); } return n; }
+function _streakDays(name){ const who=(name||LOGIN_NAME||"").trim(); if(!who) return 0;
+  // Tous les EOD de la personne (historique perso + liste générale) → la série ne reste plus à 0 quand une des deux listes n'est pas encore chargée.
+  const set=new Set([].concat(Array.isArray(MY_EODS)?MY_EODS:[], EODS||[]).filter(x=>x&&eqName(x.member,who)).map(x=>String(x.report_date||"").slice(0,10)).filter(Boolean)); if(!set.size) return 0;
+  const role=(member(who)||{}).role; const expected=d=>{ const w=d.getDay(); if(w===0) return false; if(w===6) return role==="closer"; return true; }; // dimanche : personne · samedi : closers seulement
+  let d=new Date(ymdLocal(new Date())+"T12:00:00"); if(!set.has(ymdLocal(d))) d.setDate(d.getDate()-1); // aujourd'hui pas encore fait → ça ne casse pas la série
+  let n=0, guard=0; while(guard++<500){ if(set.has(ymdLocal(d))) n++; else if(expected(d)) break; d.setDate(d.getDate()-1); } return n; }
 // 💸 Encart animé gamifié (série EOD + argent qui se balade) — pas de phrase.
-function dailyMotivation(name){ const s=_streakDays();
+function dailyMotivation(name){ const s=_streakDays(name);
   const coins=["💸","💰","🤑","💵","💶","🪙"]; let flies="";
   for(let i=0;i<9;i++){ const left=4+i*11+(i%2?3:0); const dl=(i*0.45).toFixed(2); const dur=(3.1+(i%4)*0.5).toFixed(2); const sz=18+(i%3)*5; flies+=`<span class="mfly" style="left:${left}%;animation-delay:${dl}s;animation-duration:${dur}s;font-size:${sz}px">${coins[i%coins.length]}</span>`; }
   return `<div class="moneycard">
@@ -990,33 +1037,41 @@ const NQ_REASONS = ["Budget insuffisant (moins de 3K)","Pas de tréso dispo","Pa
 const FU_TYPES = { logistique:{l:"Logistique (prêt…)", rdv:false}, reflexion:{l:"Réflexion", rdv:false}, r2:{l:"R2 — cycle de vente", rdv:true}, r1:{l:"R1 reporté", rdv:true}, noshow:{l:"No-show à recaler", rdv:true} };
 function callOutOf(d){ d=d||{}; if(d.out) return d.out; const r=d.res||""; if(!r) return ""; if(r==="Closé") return "sale"; if(r==="No sale"||r==="Non qualifié") return "nosale"; if(r==="No-show") return "noshow"; if(r==="Reporté") return "r1"; return "old:"+r; } // anciens résultats (Show-up, R2, Follow-up, No pitch, Disqualifié) gardés tels quels
 function callResOf(out,sub){ if(out==="sale") return "Closé"; if(out==="nosale") return sub==="nq"?"Non qualifié":"No sale"; if(out==="fu") return sub==="r2"?"R2":"Follow-up"; if(out==="r1") return "Reporté"; if(out==="noshow") return "No-show"; if(out&&out.indexOf("old:")===0) return out.slice(4); return ""; }
+function callPick(btn, cls, v){ const row=btn.closest('.callRow'); const sel=row.querySelector('.'+cls); if(!sel) return; sel.value=v; callSubRender(row); }
 function callSubRender(row, d){ const box=row.querySelector('.cSub'); if(!box) return; const out=row.querySelector('.cO').value;
+  row.querySelectorAll('.cOChips .chipb').forEach(b=>b.classList.toggle('on', b.getAttribute('data-v')===out));
   const cur={ sub:(row.querySelector('.cSubSel')||{}).value, detail:(row.querySelector('.cDet')||{}).value, date:(row.querySelector('.cDate')||{}).value, why:[...row.querySelectorAll('.cWhy:checked')].map(e=>e.value) };
   d=d||{}; const why=Array.isArray(d.why)?d.why:cur.why; const sub=d.sub!=null?d.sub:(cur.sub||""), detail=d.detail!=null?d.detail:(cur.detail||""), date=d.date!=null?d.date:(cur.date||"");
-  const det=ph=>`<input class="cDet" type="text" placeholder="${ph}" value="${escapeHtml(detail)}" style="flex:2;min-width:150px;margin:0">`;
-  const dt=lab=>`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:700;white-space:nowrap">${lab}<input class="cDate" type="date" value="${escapeHtml(date)}" style="width:auto;margin:0;padding:7px 8px"></label>`;
-  const sel=(opts,v)=>`<select class="cSubSel" style="flex:1.4;min-width:170px;margin:0" onchange="callSubRender(this.closest('.callRow'))">${opts.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join("")}</select>`;
+  const det=ph=>`<input class="cDet" type="text" placeholder="${ph}" value="${escapeHtml(detail)}" style="flex:2;min-width:170px;margin:0">`;
+  const dt=lab=>`<label style="display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:800;color:var(--txt);white-space:nowrap">${lab}<input class="cDate" type="date" value="${escapeHtml(date)}" style="width:auto;margin:0;padding:9px 10px"></label>`;
+  // boutons + liste cachée (la liste garde la valeur : rien ne change dans l'enregistrement)
+  const pick=(opts,v,c)=>`<select class="cSubSel" style="display:none" onchange="callSubRender(this.closest('.callRow'))">${opts.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join("")}</select><div class="chips" style="flex-basis:100%">${opts.filter(o=>o[2]!==false).map(o=>`<button type="button" class="chipb sm ${o[0]===v?'on':''}" data-c="${c}" onclick="callPick(this,'cSubSel','${o[0]}')">${o[1]}</button>`).join("")}</div>`;
+  const lab=t=>`<div class="clab" style="flex-basis:100%;margin:2px 0 0">${t}</div>`;
+  const row2=h=>`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center">${h}</div>`;
   let h="";
-  if(out==="nosale"){ const v=(sub==="nq")?"nq":"ni"; h=sel([["ni","Pas intéressé"],["nq","Non qualifié"]],v)+det(v==="nq"?"Précision (optionnel)":"Détail à préciser (pourquoi ?)")
-      + (v==="nq"?`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:2px"><span class="sub2" style="font-weight:700;flex-basis:100%">Pourquoi non qualifié ? (coche la ou les raisons)</span>${NQ_REASONS.map(r=>`<label class="ck" style="margin:0;white-space:nowrap"><input class="cWhy" type="checkbox" value="${escapeHtml(r)}" ${why.indexOf(r)>=0?'checked':''}>${escapeHtml(r)}</label>`).join("")}</div>`:""); }
+  if(out==="nosale"){ const v=(sub==="nq")?"nq":"ni"; h=lab("Pourquoi ?")+pick([["ni","🙅 Pas intéressé"],["nq","🚫 Non qualifié"]],v,"nosale")
+      + (v==="nq"?lab("Raison(s) — clique celles qui s'appliquent")+`<div class="chips" style="flex-basis:100%">${NQ_REASONS.map(r=>`<label class="chipb sm ${why.indexOf(r)>=0?'on':''}" data-c="nosale"><input class="cWhy" type="checkbox" value="${escapeHtml(r)}" ${why.indexOf(r)>=0?'checked':''} onchange="this.parentNode.classList.toggle('on',this.checked)">${escapeHtml(r)}</label>`).join("")}</div>`:"")
+      + row2(det(v==="nq"?"Précision (optionnel)":"Détail à préciser (pourquoi ?)")); }
   else if(out==="fu"){ const v=["logistique","reflexion","r2"].indexOf(sub)>=0?sub:"";
-    h=sel([["","— quel follow-up ? —"],["logistique","Logistique — attente (déblocage de prêt…)"],["reflexion","Réflexion — n'a pas closé, doit réfléchir"],["r2","Cycle de vente pas terminé → R2"]],v)
-      + (v==="r2"?dt("📅 Date du R2"):(v?dt("⏳ Deadline"):"")) + (v?det(v==="logistique"?"Ce qu'on attend (prêt, déblocage…)":v==="reflexion"?"Sur quoi il/elle réfléchit":"Où on en est"):"")
-      + (v==="r2"?`<div class="hint" style="flex-basis:100%;margin:0">Pas de deadline : le prochain RDV est posé dans ton calendrier de follow-ups.</div>`:(v?`<div class="hint" style="flex-basis:100%;margin:0">La deadline s'affiche en haut, dans tes follow-ups.</div>`:"")); }
-  else if(out==="r1"){ h=dt("📅 Nouveau RDV (si déjà calé)")+det("Note (optionnel)"); }
-  else if(out==="noshow"){ const v=sub==="resched"?"resched":""; h=sel([["","No-show"],["resched","No-show mais reschedule"]],v)+(v?dt("📅 Nouveau RDV"):""); }
+    h=lab("Quel follow-up ?")+pick([["","—",false],["logistique","🏦 Logistique (attente, déblocage de prêt…)"],["reflexion","🤔 Réflexion (n'a pas closé, doit réfléchir)"],["r2","🔄 Cycle de vente pas terminé → R2"]],v,"fu")
+      + (v?row2((v==="r2"?dt("📅 Date du R2"):dt("⏳ Deadline"))+det(v==="logistique"?"Ce qu'on attend (prêt, déblocage…)":v==="reflexion"?"Sur quoi il/elle réfléchit":"Où on en est")):"")
+      + (v==="r2"?`<div class="hint" style="flex-basis:100%;margin:0">Pas de deadline : le prochain RDV est posé dans ton calendrier de follow-ups.</div>`:(v?`<div class="hint" style="flex-basis:100%;margin:0">La deadline s'affichera en haut, dans tes follow-ups.</div>`:"")); }
+  else if(out==="r1"){ h=row2(dt("📅 Nouveau RDV (si déjà calé)")+det("Note (optionnel)")); }
+  else if(out==="noshow"){ const v=sub==="resched"?"resched":""; h=pick([["","👻 No-show sec"],["resched","🔁 No-show mais reschedule"]],v,"noshow")+(v?row2(dt("📅 Nouveau RDV")):""); }
   box.innerHTML=h; box.style.display=h?"flex":"none"; }
 function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensureProspectDL(); const out=callOutOf(d);
   const outs=CALL_OUT.slice(); if(out.indexOf("old:")===0) outs.push([out,"(ancien) "+out.slice(4)]);
   box.insertAdjacentHTML("beforeend",
-  `<div class="callRow" style="border:1px solid var(--line);border-radius:12px;padding:2px 9px 9px;margin-top:8px;background:rgba(255,255,255,.02)">
+  `<div class="callRow">
     <div class="drow">
-      <input class="cP" type="text" list="prospectDL" autocomplete="off" placeholder="Nom Prénom" value="${escapeHtml(d.p||'')}" style="flex:1.4;min-width:130px">
-      <select class="cS" style="flex:1.1">${(function(){ let opts=(SETTINGS.callSources&&SETTINGS.callSources.length)?SETTINGS.callSources.slice():CALL_SOURCES.slice(); if(d.src&&!opts.includes(d.src)) opts.unshift(d.src); return opts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`).join(""); })()}</select>
-      <select class="cO" style="flex:1.4" onchange="callSubRender(this.closest('.callRow'))"><option value="">— résultat —</option>${outs.map(o=>`<option value="${escapeHtml(o[0])}" ${o[0]===out?'selected':''}>${escapeHtml(o[1])}</option>`).join("")}</select>
-      <button type="button" class="xrow" onclick="this.closest('.callRow').remove()">✕</button>
+      <input class="cP" type="text" list="prospectDL" autocomplete="off" placeholder="Nom Prénom" value="${escapeHtml(d.p||'')}" style="flex:1.6;min-width:150px">
+      <select class="cS" style="flex:1">${(function(){ let opts=(SETTINGS.callSources&&SETTINGS.callSources.length)?SETTINGS.callSources.slice():CALL_SOURCES.slice(); if(d.src&&!opts.includes(d.src)) opts.unshift(d.src); return opts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`).join(""); })()}</select>
+      <button type="button" class="xrow" title="Retirer cet appel" onclick="this.closest('.callRow').remove()">✕</button>
     </div>
-    <div class="cSub" style="display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px"></div>
+    <div class="clab">Résultat de l'appel</div>
+    <select class="cO" style="display:none" onchange="callSubRender(this.closest('.callRow'))"><option value="">— résultat —</option>${outs.map(o=>`<option value="${escapeHtml(o[0])}" ${o[0]===out?'selected':''}>${escapeHtml(o[1])}</option>`).join("")}</select>
+    <div class="chips cOChips">${outs.map(o=>`<button type="button" class="chipb" data-v="${escapeHtml(o[0])}" data-c="${escapeHtml(o[0])}" onclick="callPick(this,'cO','${escapeHtml(o[0])}')">${escapeHtml(o[1].replace(" (pas dispo, reprogrammé)","").replace(" (closé)",""))}</button>`).join("")}</div>
+    <div class="cSub" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px"></div>
   </div>`);
   callSubRender(box.lastElementChild, {sub:d.sub||(d.res==="Non qualifié"?"nq":""), detail:d.detail||"", date:d.date||"", why:Array.isArray(d.why)?d.why:[]}); }
 function gatherCalls(){ return [...document.querySelectorAll("#callRows .callRow")].map(r=>{ const out=r.querySelector('.cO').value; const g=c=>{ const e=r.querySelector(c); return e?String(e.value||"").trim():""; };
@@ -1234,6 +1289,7 @@ function renderTeamManage(){
 let LOGIN_NAME=""; // nom de la personne connectée (via identifiant individuel)
 function applyNavAccess(){
   $("login").classList.add("hide"); $("app").classList.remove("hide"); $("nav").classList.remove("hide");
+  document.body.classList.add("logged"); // active la mise en page ordinateur (menu à gauche)
   guardDbForViewer(); // verrou lecture seule (Head of Sales / Montants) dès la connexion
   document.body.classList.toggle("readonly", isViewer()); // bandeau + désactivation visuelle des champs
   document.body.classList.toggle("montants-only", isMontantsOnly()); // accès Montants : n'affiche que le tableau des encaissements
@@ -2592,7 +2648,10 @@ function onMember(){
       const chips=MOODS.map(mo=>`<button type="button" class="mood" data-for="f_${f.key}" data-v="${mo.v}" onclick="pickMood(this,'${mo.v}')">${mo.e}<span class="ml">${mo.l}</span></button>`).join("");
       inp=`<div class="moods">${chips}</div><input type="hidden" id="f_${f.key}" value="">`;
     } else if(f.type==="calls"){
-      inp=`<div class="hint" style="margin:2px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><b>🎯 Qualifié</b> = budget <b>+3K</b> ou tréso dispo · <b>seul décisionnaire</b> ou tous les acteurs de la vente présents.<br><b>Follow-up</b> : <b>Logistique</b> (attente, déblocage de prêt…) et <b>Réflexion</b> → pose une <b>deadline</b> · <b>Cycle de vente pas terminé</b> → pas de deadline, tu poses la <b>date du R2</b>.</div><div id="callRows"></div><button type="button" class="addrow" onclick="addCallRow()">+ Ajouter un call</button>`;
+      inp=`<div class="qualbox">
+        <div><div class="qt">🎯 Un prospect est qualifié si</div><div class="ql">💰 Budget <b>+3K</b> ou tréso dispo<br>🤝 Seul décisionnaire, ou tous les acteurs de la vente présents</div></div>
+        <div><div class="qt">🔁 Les 3 follow-ups</div><div class="ql">🏦 Logistique → <b>deadline</b><br>🤔 Réflexion → <b>deadline</b><br>🔄 Cycle de vente → <b>date du R2</b></div></div>
+      </div><div id="callRows"></div><button type="button" class="addrow" onclick="addCallRow()">+ Ajouter un call</button>`;
     } else if(f.type==="booked"){
       inp=`<div id="bookRows"></div><button type="button" class="addrow" onclick="addBookRow()">+ Ajouter un RDV pris</button>`;
     } else if(f.type==="srccount"){
@@ -2683,6 +2742,7 @@ async function loadMyEods(){ const box=$("myEods"); if(!box) return;
     // TOUT l'historique de la personne (pas de limite globale). On récupère son nom exact ET on complète avec les variations (casse/accents/espaces) depuis les EOD déjà chargés.
     try{ const s=await db.collection("eod_reports").where("member","==",me).get(); MY_EODS=s.docs.map(d=>({id:d.id,...d.data()})); }catch(e){ MY_EODS=null; }
     try{ if(!Array.isArray(MY_EODS)) MY_EODS=[]; const ids=new Set(MY_EODS.map(x=>x.id)); (EODS||[]).forEach(x=>{ if(eqName(x.member,me) && !ids.has(x.id)){ MY_EODS.push(x); ids.add(x.id); } }); }catch(e){}
+    try{ if($("setterGoalsWrap") && $("member")) renderSetterGoals($("member").value); }catch(e){} // série + closing recalculés une fois l'historique chargé
   }
   renderMyEods();
 }
