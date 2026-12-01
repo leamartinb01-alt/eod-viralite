@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 30/11/2026 d</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 01/12/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1067,6 +1067,7 @@ function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensur
   `<div class="callRow">
     <div class="drow">
       <input class="cP" type="text" list="prospectDL" autocomplete="off" placeholder="Nom Prénom" value="${escapeHtml(d.p||'')}" style="flex:1.6;min-width:150px">
+      <input class="cB" type="text" inputmode="numeric" placeholder="💰 Budget €" title="Budget que la personne avait (en €)" value="${escapeHtml(d.budget!=null?d.budget:'')}" style="flex:.8;min-width:105px">
       <select class="cS" style="flex:1">${(function(){ let opts=(SETTINGS.callSources&&SETTINGS.callSources.length)?SETTINGS.callSources.slice():CALL_SOURCES.slice(); if(d.src&&!opts.includes(d.src)) opts.unshift(d.src); return opts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`).join(""); })()}</select>
       <button type="button" class="xrow" title="Retirer cet appel" onclick="this.closest('.callRow').remove()">✕</button>
     </div>
@@ -1078,9 +1079,11 @@ function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensur
   callSubRender(box.lastElementChild, {sub:d.sub||(d.res==="Non qualifié"?"nq":""), detail:d.detail||"", date:d.date||"", why:Array.isArray(d.why)?d.why:[]}); }
 function gatherCalls(){ return [...document.querySelectorAll("#callRows .callRow")].map(r=>{ const out=r.querySelector('.cO').value; const g=c=>{ const e=r.querySelector(c); return e?String(e.value||"").trim():""; };
     const o={ p:r.querySelector('.cP').value.trim(), src:r.querySelector('.cS').value, res:callResOf(out,g('.cSubSel')) };
-    if(out && out.indexOf("old:")!==0){ o.out=out; o.sub=(out==="nosale"&&!g('.cSubSel'))?"ni":g('.cSubSel'); o.detail=g('.cDet'); o.date=g('.cDate'); if(out==="nosale"&&o.sub==="nq") o.why=[...r.querySelectorAll('.cWhy:checked')].map(e=>e.value); }
+    if(out && out.indexOf("old:")!==0){ o.out=out; o.sub=(out==="nosale"&&!g('.cSubSel'))?"ni":g('.cSubSel'); o.detail=g('.cDet'); o.date=g('.cDate'); o.budget=g('.cB').replace(/[^0-9.,]/g,"").replace(",","."); if(out==="nosale"&&o.sub==="nq") o.why=[...r.querySelectorAll('.cWhy:checked')].map(e=>e.value); }
     return o; }).filter(x=>x.p||x.res); }
 function callLabel(c){ if(!c) return ""; let d=""; if(c.date){ try{ d=new Date(c.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}); }catch(e){ d=c.date; } } const det=c.detail?" : "+c.detail:"";
+  const bud=(c.budget!=null&&c.budget!=="")?" · budget "+(Number(c.budget)||0).toLocaleString("fr-FR")+" €":"";
+  if(bud) return callLabel(Object.assign({},c,{budget:""}))+bud;
   switch(c.out){
     case "sale": return "Sale ✅";
     case "nosale": return "No sale — "+(c.sub==="nq"?"non qualifié"+((c.why&&c.why.length)?" ("+c.why.join(", ")+")":""):"pas intéressé")+det;
@@ -1091,6 +1094,7 @@ function callLabel(c){ if(!c) return ""; let d=""; if(c.date){ try{ d=new Date(c
 function validateCalls(calls){ for(const c of (calls||[])){ const who=c.p||"";
     if(!who) return "Mets le nom et prénom du prospect sur chaque appel.";
     if(!c.res) return "Choisis le résultat de l'appel de "+who+".";
+    if((c.out==="sale"||c.out==="nosale"||c.out==="fu") && (c.budget==null||c.budget==="")) return "Mets le budget de "+who+" (en €, 0 si aucun).";
     if(c.out==="nosale" && c.sub==="nq" && !(c.why&&c.why.length)) return "Coche la raison du « non qualifié » pour "+who+".";
     if(c.out==="nosale" && c.sub==="nq" && c.why.indexOf("Autre")>=0 && c.why.length===1 && !c.detail) return "Tu as coché « Autre » pour "+who+" : précise la raison.";
     if(c.out==="nosale" && c.sub!=="nq" && !c.detail) return "Précise pourquoi "+who+" n'est pas intéressé (détail).";
@@ -3847,6 +3851,7 @@ const CLIENT_FIELDS=[
   { key:"tunnel",label:"🎯 Tunnel de vente inclus (nouveauté — Mentorat / Partenariat)",type:"check" },
   { key:"date_debut",label:"Date de début (contrat)",type:"date" },{ key:"date_fin",label:"Date de fin (auto = onboarding + mois d'accès de l'offre — ne sert que si onboarding ou offre manquants)",type:"date" },
   { key:"onboarding_date",label:"Date d'onboarding (début du suivi coaching)",type:"date" },
+  { key:"budget",label:"💰 Budget que la personne avait annoncé à l'appel (€)",type:"number" },
   { key:"montant",label:"Montant total du contrat (€)",type:"number" },{ key:"encaisse",label:"Total encaissé (€) — OU laisse vide et coche l'échéancier (l'app prend le plus grand des deux)",type:"number" },
   { key:"upsell",label:"⬆️ Upsell signé (prolongation)",type:"check" },
   { key:"upsell_montant",label:"Montant de l'upsell (€) — s'ajoute au contrat + à l'encaissé (ajoute les échéances ci-dessous)",type:"number" },
