@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 01/12/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 01/12/2026 b</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -666,7 +666,7 @@
     </div>
     <div id="cooSection"><div class="section-title" style="margin-top:22px">💎 Ma rémunération (Léa · COO)</div>
     <div id="cooCard"></div></div>
-    <div id="anthoSection"><div class="section-title" style="margin-top:22px">💼 Rémunération Anthony (Head of Sales)</div>
+    <div id="anthoSection" class="hide"><div class="section-title" style="margin-top:22px">💼 Rémunération Anthony (ancien Head of Sales) — historique</div>
     <div id="anthoCard"></div></div>
   </div>
 
@@ -1555,7 +1555,7 @@ function chkRow(it){ it=it||{key:"",label:""}; return `<div class="drow chkrow" 
     <button type="button" class="xrow" onclick="this.closest('.chkrow').remove()">✕</button>
   </div>`; }
 function addChk(){ const box=$("checkBox"); if(box){ box.insertAdjacentHTML("beforeend", chkRow({})); const i=box.lastElementChild.querySelector(".chkLabel"); if(i) i.focus(); } }
-function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["hos","Head of Sales — Anthony (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
   // Pour un setter : on affiche son vrai canal (lu dans l'équipe) → Insta / LinkedIn / Appel
   let curSel=curRole; if(curRole==="setter"){ const _tm=(it.name?(CONFIG.TEAM||[]).find(m=>eqName(m.name,it.name)):null); const _ch=_tm?memberChannel(_tm):"insta"; if(_ch==="linkedin"||_ch==="appel") curSel="setter:"+_ch; }
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
@@ -1710,7 +1710,7 @@ function renderSettings(){
       • <b>Setter</b> → EOD seulement.<br>
       • <b>Closer</b> → EOD + Clients.<br>
       • <b>Coach</b> → EOD + Clients + Coaching + Impayés + Immersive.<br>
-      • <b>Head of Sales (Anthony)</b> → tous ses onglets habituels (EOD, Équipe, Objectifs, Coaching, Impayés, Immersive, Clients) + la <b>Finance</b>, le tout <b>en lecture seule</b>. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS ta rému COO, la marge nette, les Comptes Dubaï ni les Réglages.<br>
+      • <b>Head of Sales</b> → tous ses onglets habituels (EOD, Équipe, Objectifs, Coaching, Impayés, Immersive, Clients) + la <b>Finance</b>, le tout <b>en lecture seule</b>. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS ta rému COO, la marge nette, les Comptes Dubaï ni les Réglages.<br>
       • <b>Montants seuls</b> → UNIQUEMENT le tableau des encaissements, en lecture seule (si tu veux quelqu'un qui ne voit QUE ça).<br>
       • <b>Admin (Léa)</b> → tout.<br>
       Finance, Comptes (Dubai) et Réglages restent réservés à toi (Admin) uniquement. Quand quelqu'un part, supprime sa ligne. Le code maître admin reste en secours.</div></div>`;
@@ -4966,8 +4966,12 @@ function anthoTranches(ca){ ca=Math.max(0,Number(ca)||0); const parts=[];
   const total=parts.reduce((s,p)=>s+p.montant,0); return {total:Math.round(total),parts};
 }
 let _anthoAuto=0, _anthoMonth="";
+const ANTHO_END="2026-12"; // Anthony n'est plus Head of Sales : le bloc disparaît à partir de ce mois. Les mois d'avant gardent leur historique (s'il a été enregistré).
 function renderAntho(M, caAuto){
   const box=$("anthoCard"); if(!box) return;
+  const _sec=$("anthoSection"); const _gone=(String(M)>=ANTHO_END) || !ANTHO[M];
+  if(_sec) _sec.classList.toggle("hide", _gone);
+  if(_gone){ box.innerHTML=""; return; }
   if(!isAdmin()){ box.innerHTML=""; return; }
   _anthoAuto=Math.round(Number(caAuto)||0); _anthoMonth=M;
   const a=ANTHO[M]||{};
