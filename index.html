@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 01/12/2026 b</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -2040,6 +2040,9 @@ function coachCardHtml(c){ const coachOpts=SETTINGS.coachs||[];
     return `<div class="card cwkcard" data-id="${c.id}">
       <div class="cwk-h"><span class="cwk-n" style="font-size:15px">${escapeHtml(c.nom||"")} ${escapeHtml(c.prenom||"")}${coachBadges(c)}${c.upsell?' <span title="Upsell signé" style="color:#ff7a3d;font-weight:800">⬆️</span>':''}</span><span class="cwk-prog">${done} séance${done>1?'s':''}</span></div>
       <div class="cwk-sub">${escapeHtml(c.programme||"")}${acc}${coachBreakdown(c)?" · "+escapeHtml(coachBreakdown(c)):""}</div>
+      ${(function(){ const d0=onbDate(c); if(!d0) return `<div class="cwk-sub" style="margin-top:3px;color:#ffcf7a">📅 Date d'entrée non renseignée</div>`;
+        let lab=d0, since=""; try{ const dt=new Date(d0+"T12:00:00"); lab=dt.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}); const days=Math.floor((Date.now()-dt.getTime())/864e5); if(days>=0) since=days<31?(" · il y a "+days+" jour"+(days>1?"s":"")):(" · il y a "+Math.floor(days/30.44)+" mois"); }catch(e){}
+        return `<div class="cwk-sub" style="margin-top:3px"><b style="color:var(--txt)">📅 Entrée : ${escapeHtml(lab)}</b>${since}</div>`; })()}
       ${c.instagram?`<div class="cwk-sub" style="margin-top:3px">📸 <a href="${escapeHtml(instaUrl(c.instagram))}" target="_blank" rel="noopener" style="color:#ff8fd0;text-decoration:underline;font-weight:600">Instagram du client</a></div>`:""}
       ${c.drive?`<div style="margin-top:7px;padding:8px 11px;border:1px solid rgba(143,196,255,.35);background:rgba(143,196,255,.08);border-radius:10px">📁 <a href="${escapeHtml(c.drive)}" target="_blank" rel="noopener" style="color:#8fc4ff;text-decoration:underline;font-weight:700">Drive / dossier client</a></div>`:""}
       ${unlim?'':`<div class="cwk-bar" style="margin-top:8px"><span style="width:${pct}%"></span></div>`}
