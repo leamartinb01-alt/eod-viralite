@@ -432,6 +432,47 @@
   .dgt{font-size:10px; color:var(--faint); font-weight:400}
   details.dgp>summary{cursor:pointer; list-style:none; font-size:15px; padding:2px 0}
   details.dgp>summary::-webkit-details-marker{display:none}
+  /* ============ HABILLAGE « CRM » (surcouche visuelle : aucune fonction modifiée) ============ */
+  :root{ --bg:#0c0e13; --card:#141720; --card2:#1a1e29; --line:#262b3a; --line2:#1f2431; --muted:#9aa0b4; --faint:#6b7186; --gold:#ffcf7a }
+  body{background:#0c0e13; background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px); background-size:22px 22px}
+  body::before,body::after{display:none}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 14px 30px -20px rgba(0,0,0,.9)}
+  input,select,textarea{background-color:#0f1219; border:1px solid var(--line); border-radius:11px}
+  .btn{border-radius:12px; box-shadow:0 10px 22px -12px rgba(224,76,107,.8)}
+  .btn.ghost{background:var(--card2); border:1px solid var(--line); box-shadow:none}
+  .btn.ghost:hover{border-color:#3d4560}
+  .stat .box{background:var(--card); border:1px solid var(--line); border-radius:14px; text-align:left; padding:14px 16px 13px 18px; position:relative; overflow:hidden}
+  .stat .box::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--grad)}
+  .stat .box .n{font-size:23px; letter-spacing:-.02em}
+  .stat .box .l{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; font-weight:700; margin-top:6px}
+  .section-title{color:var(--txt); letter-spacing:.1em; display:flex; align-items:center; gap:8px}
+  .section-title::before{content:""; width:14px; height:3px; border-radius:2px; background:var(--grad); flex:none}
+  .kv{border-top:1px solid var(--line2); padding:8px 0}
+  .gbadge,.pill{border-radius:8px}
+  .setblock{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin-top:12px}
+  .setblock h3{font-size:15px; margin-bottom:8px}
+  .addrow{border-radius:11px; background:rgba(255,139,71,.06)}
+  table.dgtab th{background:var(--card2)}
+  table.dgtab tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+  table.dgtab tbody tr:hover{background:rgba(255,139,71,.07)}
+  @media (max-width:999px){
+    body{padding-bottom:108px}
+    .nav{left:10px; right:10px; bottom:10px; border:1px solid var(--line); border-radius:20px; background:rgba(16,18,25,.95); box-shadow:0 14px 30px -8px rgba(0,0,0,.85)}
+    .nav button{padding:9px 4px 10px}
+    .nav button::after{display:none}
+    .nav button .ic{width:42px; height:30px; line-height:30px; margin:0 auto 3px; border-radius:11px; font-size:16px}
+    .nav button.active{color:#fff}
+    .nav button.active .ic{background:var(--grad)}
+  }
+  @media (min-width:1000px){
+    body.logged .nav{background:#090b0f; border-right:1px solid var(--line); padding-top:18px}
+    body.logged .nav::before{content:"ÉCOSYSTÈME VIRAL · CRM"; color:var(--txt); font-size:10.5px; letter-spacing:.14em; padding:6px 14px 16px; border-bottom:1px solid var(--line); margin-bottom:10px}
+    body.logged .nav button{border-radius:11px; position:relative}
+    body.logged .nav button .ic{width:30px; height:30px; line-height:30px; border-radius:9px; background:var(--card2); font-size:15px}
+    body.logged .nav button.active{background:var(--card2); color:#fff}
+    body.logged .nav button.active .ic{background:var(--grad)}
+    body.logged .nav button.active::before{content:""; position:absolute; left:-12px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:var(--grad)}
+  }
 </style>
 </head>
 <body>
@@ -465,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026 c</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026 d</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1374,7 +1415,7 @@ function normPay(it){
   if(it.role){ let pct=Number(it.pct)||0;
     // Repli standard si le % a été perdu (case vide) : closer → 10 %, setter → 5 % (mêmes valeurs que les défauts historiques). Coach/Autre/Ads restent à 0 (fixe).
     if(!pct){ if(it.role==="closer") pct=10; else if(it.role==="setter") pct=5; }
-    return {name:it.name, role:it.role, label:it.label||"", pct, fixe:Number(it.fixe)||0, prime:(it.prime!=null?!!it.prime:primeDefault(it.role)), archived:!!it.archived, hidden:!!it.hidden, archivedFrom:it.archivedFrom||"", from:it.from||it.activeFrom||"", rates:(Array.isArray(it.rates)?it.rates.filter(p=>p&&typeof p==="object").map(p=>({from:p.from||"", pct:Number(p.pct)||0, fixe:Number(p.fixe)||0, prime:!!p.prime})):undefined)}; }
+    return {name:it.name, role:it.role, label:it.label||"", pct, fixe:Number(it.fixe)||0, prime:(it.prime!=null?!!it.prime:primeDefault(it.role)), archived:!!it.archived, hidden:!!it.hidden, out:!!it.out, pctOptin:(it.pctOptin!=null&&it.pctOptin!==""?Number(it.pctOptin):undefined), pctAuto:(it.pctAuto!=null&&it.pctAuto!==""?Number(it.pctAuto):undefined), archivedFrom:it.archivedFrom||"", from:it.from||it.activeFrom||"", rates:(Array.isArray(it.rates)?it.rates.filter(p=>p&&typeof p==="object").map(p=>({from:p.from||"", pct:Number(p.pct)||0, fixe:Number(p.fixe)||0, prime:!!p.prime})):undefined)}; }
   const t=it.type||"manual", rate=Number(it.rate), base=Number(it.base)||0;
   // Sécurité : pour une ancienne ligne, on se fie au rôle réel de la personne dans l'équipe (évite un Anthony classé "setter" par erreur)
   const teamRole=(member(it.name)||{}).role;
@@ -1413,8 +1454,10 @@ function rateHistoryLabel(it){ const H=Array.isArray(it&&it.rates)?it.rates.filt
 }
 // 📞 REM setter APPEL : 5% sur les closes venant d'un Optin, 1,5% sur ceux venant d'un Autobook (champ « Provenance » de la fiche client). Sinon → son % normal.
 function isAppelPerson(it){ return !!(it && it.role==="setter" && memberChannel(member(it.name)||{})==="appel"); }
-function appelClientRate(c){ const s=(c&&c.appel_src)||""; if(s==="Optin") return 0.05; if(s==="Autobook") return 0.015; return null; }
-function setterAppelCommission(cls, M, fallbackPct){ return (cls||[]).reduce((s,c)=>{ const r=appelClientRate(c); return s + (paidInMonth(c,M)||0)*(r!=null?r:fallbackPct); },0); }
+function appelPcts(it){ return { optin:(it&&it.pctOptin!=null&&!isNaN(it.pctOptin))?Number(it.pctOptin):5, auto:(it&&it.pctAuto!=null&&!isNaN(it.pctAuto))?Number(it.pctAuto):1.5 }; } // par défaut 5 % / 1,5 %
+function appelClientRate(c, it){ const s=(c&&c.appel_src)||""; const k=appelPcts(it); if(s==="Optin") return k.optin/100; if(s==="Autobook") return k.auto/100; return null; }
+function setterAppelCommission(cls, M, fallbackPct, it){ return (cls||[]).reduce((s,c)=>{ const r=appelClientRate(c,it); return s + (paidInMonth(c,M)||0)*(r!=null?r:fallbackPct); },0); }
+const frPct=v=>String(v).replace(".",",")+" %";
 const PAY_TYPES=[{v:"manual",l:"Manuel (tu mets le montant)"},{v:"fixe",l:"Fixe mensuel (base €)"},{v:"closer",l:"Closer — % de l'encaissé de ses clients"},{v:"setter_pct",l:"Setter — % de l'encaissé de ses clients"},{v:"coach",l:"Coach — € par client (prorata encaissé)"},{v:"lucas",l:"Lucas — base + 5 % (ancien)"},{v:"ilyas",l:"Ilyas — paliers leads/close (ancien)"}];
 let SETTINGS=JSON.parse(JSON.stringify(SETTINGS_DEFAULT)); SETTINGS.payList=JSON.parse(JSON.stringify(PAYLIST_DEFAULT));
 const SETTINGS_DOC="cfg_settings";
@@ -1497,13 +1540,14 @@ function payRow(it){ it=normPay(it)||{name:"",role:"autre",label:"",pct:0,fixe:0
   const hasAdv = !!(it.archived || it.archivedFrom || it.from || it.activeFrom);
   const advBadge = (it.from||it.activeFrom)? "🟢" : (it.archived? "📦" : "📅");
   const _appel = it.role==="setter" && memberChannel(member(it.name)||{})==="appel"; // REM auto Optin 5% / Autobook 1,5%
-  return `<div class="drow pyrow" data-hidden="${it.hidden?'1':''}" style="flex-wrap:wrap${it.archived?';opacity:.55':''}${it.hidden?';display:none':''}">
+  return `<div class="drow pyrow" data-out="${it.out?'1':''}" data-hidden="${it.hidden?'1':''}" style="flex-wrap:wrap${it.archived?';opacity:.55':''}${it.hidden?';display:none':''}">
     <input class="pyName" type="text" placeholder="Nom" value="${escapeHtml(it.name||"")}" style="flex:2;min-width:100px">
     <input class="pyLabel" type="text" placeholder="Poste affiché (ex : COO)" title="Ce qui s'affiche sous son nom" value="${escapeHtml(it.label||"")}" style="flex:1.6;min-width:110px">
     <select class="pyRole" title="Sert au calcul : quels clients sont les siens" style="flex:1.2;min-width:100px">${PAY_ROLES.map(r=>`<option value="${r.v}" ${r.v===(it.role||'autre')?'selected':''}>${r.l}</option>`).join("")}</select>
     <input class="pyPct" type="text" inputmode="decimal" placeholder="%" title="% de commission sur l'encaissé de ses clients (closer 10, setter 5)" value="${it.pct?it.pct:''}" style="width:56px">
     <input class="pyFixe" type="text" inputmode="numeric" placeholder="fixe €" title="Salaire fixe mensuel en € — souvent vide pour un closer/setter" value="${it.fixe?it.fixe:''}" style="width:70px">
-    ${_appel?`<span class="gbadge" title="REM automatique : 5% sur les clients Optin, 1,5% sur les clients Autobook (selon le champ « Provenance » de chaque fiche client). Le % à gauche ne sert que de repli si un client n'est pas tagué." style="border-color:#8fc4ff;color:#8fc4ff;font-weight:800;white-space:nowrap;font-size:11px">📞 5% Optin · 1,5% Autobook (auto)</span>`:''}
+    ${_appel?`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:11.5px;font-weight:800;color:#8fc4ff" title="Commission du setter appel selon la provenance du client. Le % à gauche ne sert que si un client n'est pas tagué.">📞 Optin <input class="pyOpt" type="text" inputmode="decimal" value="${String(appelPcts(it).optin).replace(".",",")}" style="width:54px;margin:0;padding:8px"> % · Autobook <input class="pyAuto" type="text" inputmode="decimal" value="${String(appelPcts(it).auto).replace(".",",")}" style="width:54px;margin:0;padding:8px"> %</span>`:''}
+    ${it.out?`<span class="gbadge" style="border-color:#ffcf7a;color:#ffcf7a;font-size:11px">🚪 sorti · récurrent gardé</span>`:''}
     <label class="ck" title="Touche les primes paliers (comme Ilyas)" style="white-space:nowrap"><input class="pyPrime" type="checkbox" ${it.prime?'checked':''}>🎁 paliers</label>
     <label class="ck" style="display:none" title="Si tu changes sa REM : mets le NOUVEAU % / fixe à gauche, et le mois à partir duquel ça s'applique ici. Les mois d'avant gardent l'ancien automatiquement (%, fixe ET paliers). Laisse vide = pas de changement daté.">✏️ REM dès <input class="pyRateFrom" type="month" title="Mois d'entrée en vigueur du nouveau montant (mois entier, pas de prorata)" value="${escapeHtml(curFrom)}" style="width:140px"></label>
     <button type="button" class="xrow pyAdvBtn" title="Date d'entrée dans l'équipe / archivage" onclick="togglePyAdv(this)" style="width:auto;padding:0 8px">${advBadge}</button>
@@ -1576,7 +1620,7 @@ function loginLinkBadges(name, access){ name=(name||"").trim(); if(!name) return
   const tB = (tm&&!tm.archived) ? ok("✅ Équipe + EOD : "+escapeHtml(tm.title||tm.role||"")) : ko(tm?"⚠️ archivé dans l'équipe (pas d'EOD)":"⚠️ pas encore dans l'équipe");
   let pB;
   if(pe && payActiveMonth(pe, monthStr())){ const er=effRate(pe, monthStr()); const ap=isAppelPerson(pe);
-    const rem=ap?"5% Optin · 1,5% Autobook":((er.pct?er.pct+"%":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+"€ fixe":"")+(!er.pct&&!er.fixe?"manuel":""));
+    const rem=ap?("Optin "+frPct(appelPcts(pe).optin)+" · Autobook "+frPct(appelPcts(pe).auto)+(er.fixe?" + "+er.fixe+"€ fixe":"")):((er.pct?er.pct+"%":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+"€ fixe":"")+(!er.pct&&!er.fixe?"manuel":""));
     pB=ok("💶 Rému : "+escapeHtml(rem)+(er.prime?" 🎁":"")); }
   else pB=ko(pe?"⚠️ fiche de paie arrêtée":"⚠️ pas de fiche de paie");
   return `<div class="sub2" style="flex-basis:100%;font-size:11px">${tB} &nbsp;·&nbsp; ${pB}</div>`; }
@@ -1593,7 +1637,8 @@ const NP_POSTES={
   finance:     {l:"Montants seuls (consultation — pas d'EOD, pas de paie)", access:"finance", role:"", title:"", pct:0, prime:false},
 };
 function npPosteChange(){ const P=NP_POSTES[$("npPoste").value]||{}; if($("npPct")) $("npPct").value=P.pct?P.pct:""; if($("npPrime")) $("npPrime").checked=!!P.prime;
-  const off=!P.role; ["npPct","npFixe","npPrime"].forEach(id=>{ if($(id)) $(id).disabled=off; }); }
+  const off=!P.role; ["npPct","npFixe","npPrime"].forEach(id=>{ if($(id)) $(id).disabled=off; });
+  const ab=$("npAppelBox"); if(ab) ab.style.display=(P.title==="Setter Appel")?"":"none"; }
 function newPersonCard(){
   return `<div style="border:1px solid rgba(126,226,163,.4);background:rgba(52,199,89,.06);border-radius:14px;padding:14px;margin:0 0 14px">
     <div style="font-weight:800;font-size:14px;margin-bottom:2px">➕ Nouvelle personne — tout en un</div>
@@ -1605,6 +1650,10 @@ function newPersonCard(){
       <div><label>Code perso — facultatif</label><input id="npCode" type="text" placeholder="vide = pas d'accès"></div>
       <div><label>% commission</label><input id="npPct" type="text" inputmode="decimal" value="5" placeholder="%"></div>
       <div><label>Fixe € / mois</label><input id="npFixe" type="text" inputmode="numeric" placeholder="0"></div>
+    </div>
+    <div id="npAppelBox" class="payin" style="display:none;margin-top:8px">
+      <div><label>📞 % sur les clients Optin</label><input id="npOpt" type="text" inputmode="decimal" value="5"></div>
+      <div><label>📞 % sur les clients Autobook</label><input id="npAuto" type="text" inputmode="decimal" value="1,5"></div>
     </div>
     <label class="ck" style="margin-top:8px;display:inline-flex"><input id="npPrime" type="checkbox" checked>🎁 touche les primes paliers</label>
     <button type="button" class="btn" style="margin-top:10px" onclick="createPerson()">Créer la personne</button>
@@ -1641,8 +1690,10 @@ async function createPerson(){
       const pl=(Array.isArray(x.payList)&&x.payList.length)?x.payList.slice():(SETTINGS.payList||[]).slice();
       const pe=pl.find(p=>p&&p.name&&eqName(p.name,name));
       if(pe){ const np=normPay(pe)||{}; done.push(np.archived?"💶 Rému : ⚠️ une ancienne fiche de paie <b>arrêtée</b> existe déjà à ce prénom — je n'y ai pas touché (pour ne pas modifier le passé). Réactive-la ou renomme-la dans « Personnes à payer ».":"💶 Rému : fiche déjà existante (inchangée)"); }
-      else { pl.push({name, label:P.title, role:P.role, pct, fixe, prime, archived:false, archivedFrom:"", from:monthStr()}); payload.payList=pl; SETTINGS.payList=pl;
-        done.push("💶 Rému : "+(P.title==="Setter Appel"?"5% Optin · 1,5% Autobook":((pct?pct+"%":"")+(pct&&fixe?" + ":"")+(fixe?fixe+"€ fixe":"")+(!pct&&!fixe?"manuel":"")))+(prime?" 🎁":"")+" — à partir de "+escapeHtml(monthLabelFr(monthStr()))); }
+      else { const _pe={name, label:P.title, role:P.role, pct, fixe, prime, archived:false, archivedFrom:"", from:monthStr()};
+        if(P.title==="Setter Appel"){ _pe.pctOptin=num(g("npOpt"))||5; _pe.pctAuto=(g("npAuto")===""?1.5:num(g("npAuto"))); }
+        pl.push(_pe); payload.payList=pl; SETTINGS.payList=pl;
+        done.push("💶 Rému : "+(P.title==="Setter Appel"?("Optin "+frPct(_pe.pctOptin)+" · Autobook "+frPct(_pe.pctAuto)+(fixe?" + "+fixe+"€ fixe":"")):((pct?pct+"%":"")+(pct&&fixe?" + ":"")+(fixe?fixe+"€ fixe":"")+(!pct&&!fixe?"manuel":"")))+(prime?" 🎁":"")+" — à partir de "+escapeHtml(monthLabelFr(monthStr()))); }
     }
     // Liste déroulante des fiches clients (Setter / Closer / Coach) → indispensable pour que ses clients lui soient attribués et que ses commissions tombent
     const lk=roleListKey(P.role); if(lk){ const cur=(Array.isArray(x[lk])?x[lk]:(SETTINGS[lk]||[])).slice(); if(!cur.some(n=>eqName(n,name))){ cur.push(name); payload[lk]=cur; SETTINGS[lk]=cur; done.push("📋 Ajouté·e à la liste des "+(lk==="setters"?"setters":lk==="closers"?"closers":"coachs")+" des fiches clients"); } }
@@ -1657,33 +1708,50 @@ async function createPerson(){
 /* 👥 VUE SIMPLE : qui est dans l'équipe, et un seul bouton pour sortir quelqu'un (accès + équipe + rému d'un coup). */
 function peopleBlock(){ const names=[]; const add=n=>{ n=String(n||"").trim(); if(n && !names.some(x=>eqName(x,n))) names.push(n); };
   (CONFIG.TEAM||[]).filter(m=>!m.archived).forEach(m=>add(m.name)); (SETTINGS.logins||[]).forEach(l=>add(l&&l.name));
-  (SETTINGS.payList||[]).map(normPay).filter(p=>p&&p.name&&!p.archived&&!p.hidden).forEach(p=>add(p.name));
+  (SETTINGS.payList||[]).map(normPay).filter(p=>p&&p.name&&!p.archived&&!p.hidden&&!p.out).forEach(p=>add(p.name));
+  const outs=(SETTINGS.payList||[]).map(normPay).filter(p=>p&&p.name&&p.out&&!p.archived&&!p.hidden);
   const M=monthStr();
   const rows=names.map(n=>{ const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,n)&&!m.archived); const lg=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,n)); const pe=(SETTINGS.payList||[]).map(normPay).find(p=>p&&p.name&&eqName(p.name,n)&&!p.hidden);
     const acc=lg?normAccess(lg.role):""; const poste=tm?(tm.title||tm.role):(pe?(pe.label||ROLE_LBL[pe.role]||""):(acc==="admin"?"Admin":acc==="hos"?"Head of Sales":acc==="finance"?"Montants seuls":""));
-    let rem="pas de rému"; if(pe && payActiveMonth(pe,M)){ const er=effRate(pe,M); rem=isAppelPerson(pe)?"5 % Optin · 1,5 % Autobook":((er.pct?er.pct+" %":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+" € fixe":"")+(!er.pct&&!er.fixe?"montant manuel":"")); if(pe.archived) rem+=" (dernier mois)"; }
+    let rem="pas de rému"; if(pe && payActiveMonth(pe,M)){ const er=effRate(pe,M); rem=isAppelPerson(pe)?("Optin "+frPct(appelPcts(pe).optin)+" · Autobook "+frPct(appelPcts(pe).auto)+(er.fixe?" + "+er.fixe+" € fixe":"")):((er.pct?er.pct+" %":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+" € fixe":"")+(!er.pct&&!er.fixe?"montant manuel":"")); if(pe.archived) rem+=" (dernier mois)"; }
     return `<div class="kv" style="align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span class="k"><b style="font-size:14.5px">${escapeHtml(n)}</b> <span class="sub2">· ${escapeHtml(poste||"—")}</span><br><span class="sub2" style="font-size:11.5px">${lg?"🔑 "+escapeHtml(lg.email||""):"🔑 pas d'identifiant"} · 💶 ${escapeHtml(rem)}</span></span>
-      <span class="v">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'))">🚪 Sortir</button>`}</span></div>`; }).join("");
+      <span class="v">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="askRemovePerson(this)">🚪 Sortir</button>`}</span></div>`; }).join("");
+  const outRows=outs.map(p=>{ const er=effRate(p,M); const rem=isAppelPerson(p)?("Optin "+frPct(appelPcts(p).optin)+" · Autobook "+frPct(appelPcts(p).auto)):((er.pct?er.pct+" %":"—")+" sur ses clients");
+    return `<div class="kv" style="align-items:center;padding:9px 0;border-top:1px solid var(--line);opacity:.85"><span class="k"><b>${escapeHtml(p.name)}</b> <span class="sub2">· ${escapeHtml(p.label||ROLE_LBL[p.role]||"")}</span><br><span class="sub2" style="font-size:11.5px">🔁 récurrent : ${escapeHtml(rem)}</span></span><span class="v"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(p.name)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Arrêter le récurrent</button></span></div>`; }).join("");
   return `<div class="setblock"><h3>👥 Les personnes</h3>
     ${newPersonCard()}
     <div style="font-weight:800;font-size:13px;margin:4px 0 2px">Actuellement dans l'appli (${names.length})</div>
     ${rows||'<div class="sub2">Personne pour l\'instant.</div>'}
+    ${outRows?`<div style="font-weight:800;font-size:13px;margin:16px 0 2px">Sortis de l'équipe — commissions récurrentes gardées (${outs.length})</div>${outRows}`:""}
     <div id="ppMsg" class="msg" style="display:none;margin-top:8px"></div>
-    <div class="hint" style="margin-top:8px"><b>🚪 Sortir</b> = la personne quitte l'équipe : son accès est coupé, elle disparaît de l'équipe, des EOD et des rémunérations. Le mois en cours lui reste payé, et tout le passé est conservé (aucun chiffre ne change).</div></div>`; }
-async function removePerson(name){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } name=String(name||"").trim(); if(!name) return;
-  if(!confirm("Sortir "+name+" ?\n\n• Son accès à l'appli est coupé tout de suite.\n• Il/elle disparaît de l'équipe, des EOD et de la liste des rémunérations.\n• Le mois en cours lui reste payé ; plus rien à partir du mois prochain.\n• Tout l'historique est conservé : aucun chiffre passé ne change.")) return;
+    <div class="hint" style="margin-top:8px"><b>🚪 Sortir</b> = la personne quitte l'équipe (accès coupé, plus dans l'équipe ni les EOD). Tu choisis : <b>garder ses récurrents</b> (elle continue de toucher son % sur ses clients, sans fixe) ou <b>tout arrêter</b>. Dans les deux cas le mois en cours et tout le passé ne changent pas, et elle n'apparaît plus en Finance les mois où elle touche 0 €.</div></div>`; }
+// 2 façons de sortir quelqu'un : en gardant ses commissions récurrentes (il continue de toucher son % sur ses clients, sans fixe), ou en arrêtant tout.
+function askRemovePerson(btn){ const n=btn.getAttribute("data-n"); const cell=btn.parentNode; if(!cell) return;
+  cell.innerHTML=`<span style="display:inline-flex;flex-direction:column;gap:6px;align-items:stretch"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),true)">🔁 Sortir, garder ses récurrents</button><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap;border-color:rgba(255,90,77,.45);color:#ff9a90" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Sortir, tout arrêter</button><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="renderSettings()">Annuler</button></span>`; }
+async function removePerson(name, keepRec){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } name=String(name||"").trim(); if(!name) return;
+  const msgTxt = keepRec
+    ? "Sortir "+name+" en gardant ses commissions récurrentes ?\n\n• Son accès à l'appli est coupé, il/elle disparaît de l'équipe et des EOD.\n• Il/elle continue de toucher son % sur les encaissements de SES clients (plus de fixe ni de primes à partir du mois prochain).\n• Il/elle n'apparaît en Finance que les mois où il y a quelque chose à lui verser.\n• Le mois en cours et tout le passé ne changent pas."
+    : "Sortir "+name+" et tout arrêter ?\n\n• Son accès à l'appli est coupé, il/elle disparaît de l'équipe, des EOD et des rémunérations.\n• Le mois en cours lui reste payé ; plus rien à partir du mois prochain.\n• Tout le passé est conservé : aucun chiffre ne change.";
+  if(!confirm(msgTxt)) return;
   if(!fbReady()){ alert("Backend non connecté."); return; } initFirebase();
   const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+1); const nextM=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
   try{
     const ref=db.collection("setter_stats").doc(SETTINGS_DOC); const snap=await ref.get(); const x=snap.exists?snap.data():{};
     const logins=(Array.isArray(x.logins)?x.logins:(SETTINGS.logins||[])).filter(l=>!(l&&l.name&&eqName(l.name,name)));
-    const pl=((Array.isArray(x.payList)&&x.payList.length)?x.payList:(SETTINGS.payList||[])).map(p=>{ if(!(p&&p.name&&eqName(p.name,name))) return p; const o=Object.assign({},p); if(!(o.archived&&o.archivedFrom)){ o.archived=true; o.archivedFrom=nextM; } o.hidden=true; return o; });
+    const pl=((Array.isArray(x.payList)&&x.payList.length)?x.payList:(SETTINGS.payList||[])).map(p=>{ if(!(p&&p.name&&eqName(p.name,name))) return p; const o=Object.assign({},p);
+      if(keepRec){ if(o.archived) return o; // déjà arrêté : on ne rouvre rien
+        const n0=normPay(o)||{}; const base=(Array.isArray(n0.rates)&&n0.rates.length)?n0.rates.map(r=>Object.assign({},r)):[{from:"", pct:Number(n0.pct)||0, fixe:Number(n0.fixe)||0, prime:!!n0.prime}];
+        const last=base[base.length-1]; const np={from:nextM, pct:Number(last.pct)||0, fixe:0, prime:false};
+        if(String(last.from)===nextM) base[base.length-1]=np; else if(Number(last.fixe)||last.prime) base.push(np);
+        if(base.length>1) o.rates=base; o.pct=np.pct; o.fixe=0; o.prime=false; o.out=true; delete o.hidden; }
+      else { if(!(o.archived&&o.archivedFrom)){ o.archived=true; o.archivedFrom=nextM; } o.hidden=true; delete o.out; }
+      return o; });
     const upd={isSettings:true, logins, payList:pl};
     ["setters","closers"].forEach(k=>{ const cur=Array.isArray(x[k])?x[k]:(SETTINGS[k]||[]); const nx=cur.filter(n=>!eqName(n,name)); if(nx.length!==cur.length){ upd[k]=nx; SETTINGS[k]=nx; } });
     await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl;
     await loadTeamCfg(); let t=false; (CONFIG.TEAM||[]).forEach(m=>{ if(eqName(m.name,name) && !(m.archived&&m.hidden)){ m.archived=true; m.hidden=true; t=true; } }); if(t) await saveTeamCfg();
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
-    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" est sorti·e : accès coupé, retiré·e de l'équipe et des rémunérations (mois en cours conservé)."; }
+    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+(keepRec?" est sorti·e : accès coupé, retiré·e de l'équipe, commissions récurrentes conservées.":" est sorti·e : accès coupé, retiré·e de l'équipe et des rémunérations (mois en cours conservé)."); }
   }catch(e){ alert("Erreur : "+e.message); } }
 function addLogin(){ const box=$("loginBox"); if(box){ box.insertAdjacentHTML("beforeend", loginRow({role:"team"})); const i=box.lastElementChild.querySelector(".lgName"); if(i) i.focus(); } }
 function renderSettings(){
@@ -1827,7 +1895,9 @@ async function saveSettings(){
     const archivedFrom=(function(){ const a=r.querySelector('.pyArch'), f=r.querySelector('.pyArchFrom'); if(!(a&&a.checked)) return ""; return (f&&f.value)?f.value:monthStr(); })();
     const from=(function(){ const f=r.querySelector('.pyFrom'); return (f&&f.value)?f.value:""; })();
     const out={name, label:(r.querySelector('.pyLabel').value||"").trim(), role:r.querySelector('.pyRole').value, pct, fixe, prime, archived, archivedFrom, from};
-    if(r.getAttribute('data-hidden')==="1" && archived) out.hidden=true; // 🗑 supprimé de la liste (gardé pour l'historique)
+    if(r.getAttribute('data-hidden')==="1" && archived) out.hidden=true;
+    if(r.getAttribute('data-out')==="1" && !archived) out.out=true; // sorti de l'équipe mais garde ses commissions récurrentes
+    { const o1=r.querySelector('.pyOpt'), o2=r.querySelector('.pyAuto'); if(o1&&o2){ out.pctOptin=num(o1); out.pctAuto=num(o2); } else { const od=_oldPay[name]; if(od){ if(od.pctOptin!=null) out.pctOptin=od.pctOptin; if(od.pctAuto!=null) out.pctAuto=od.pctAuto; } } } // 🗑 supprimé de la liste (gardé pour l'historique)
     // Historique REM (périodes {from,pct,fixe,prime}) — repris de l'ancienne config
     const old=_oldPay[name];
     let rates=(old&&Array.isArray(old.rates))?old.rates.map(p=>({from:p.from||"",pct:Number(p.pct)||0,fixe:Number(p.fixe)||0,prime:!!p.prime})):null;
@@ -2515,7 +2585,7 @@ function payForMonth(M, cls, eods, statMap){
     else if(pct)             mine=cls.filter(c=>(isPerson(c.closer,n)||isPerson(c.setter,n)) && paidInMonth(c,M)>0);
     const ca=mine.reduce((s,c)=>s+paidInMonth(c,M),0);
     const pp=primePalier(ca); const prime=er.prime?((role==="closer")?pp.closer:pp.setter):0;
-    const commission=isAppelPerson(it)?setterAppelCommission(mine,M,pct):ca*pct; // setter appel : 5% optin / 1,5% autobook par client
+    const commission=isAppelPerson(it)?setterAppelCommission(mine,M,pct,it):ca*pct; // setter appel : 5% optin / 1,5% autobook par client
     const auto=fixe+commission+prime;
     const st=stOf(n), saved=st.lines, edited=Array.isArray(saved)&&saved.length>0;
     const amount=edited?saved.reduce((s,x)=>s+(Number(x.a)||0),0):auto;
@@ -4385,11 +4455,11 @@ function renderFinance(){
     const pp=primePalier(ca); const prime=er.prime?((role==="closer")?pp.closer:pp.setter):0; // prime palier sur SON encaissé (si l'option 🎁 paliers est cochée ; closer→grille closer, sinon grille setter comme Ilyas)
     const dn=[]; if(fixe) dn.push({l:"Fixe mensuel", a:Math.round(fixe*100)/100});
     const _appel=isAppelPerson(it);
-    cls.forEach(c=>{ const e=paidInMonth(c,M); const _r=_appel?(appelClientRate(c)!=null?appelClientRate(c):pct):pct; const a=Math.round(e*_r*100)/100; const nmC=((c.nom||"")+" "+(c.prenom||"")).trim(); const kd=_appel&&c.appel_src?" · "+c.appel_src:""; const ig=c.instagram?" · 📸 "+String(c.instagram).replace(/^https?:\/\/(www\.)?instagram\.com\//i,"@").replace(/\/$/,""):""; if(a) dn.push({l:escapeHtml(nmC)+escapeHtml(kd)+escapeHtml(ig)+" · "+eur(e)+" encaissé", a}); });
+    cls.forEach(c=>{ const e=paidInMonth(c,M); const _r=_appel?(appelClientRate(c,it)!=null?appelClientRate(c,it):pct):pct; const a=Math.round(e*_r*100)/100; const nmC=((c.nom||"")+" "+(c.prenom||"")).trim(); const kd=_appel&&c.appel_src?" · "+c.appel_src:""; const ig=c.instagram?" · 📸 "+String(c.instagram).replace(/^https?:\/\/(www\.)?instagram\.com\//i,"@").replace(/\/$/,""):""; if(a) dn.push({l:escapeHtml(nmC)+escapeHtml(kd)+escapeHtml(ig)+" · "+eur(e)+" encaissé", a}); });
     if(prime) dn.push({l:"🎁 Prime palier "+(pp.seuil/1000)+"k encaissés", a:prime});
     const rows=[["Rôle", ROLE_LBL[role]||role]];
     if(fixe) rows.push(["Fixe mensuel", eur(fixe)]);
-    if(pct){ rows.push([role==="closer"?"💼 Clients qu'il a closés":(role==="setter"?"🎯 Clients venant de ses leads":"Clients encaissés"), cls.length], ["CA encaissé", eur(ca)], ["Commission", _appel?"Optin 5% · Autobook 1,5%":((Number(er.pct)||0)+" %"+(it.rateFrom&&String(M)<String(it.rateFrom)?" (ancienne REM)":""))]);
+    if(pct){ rows.push([role==="closer"?"💼 Clients qu'il a closés":(role==="setter"?"🎯 Clients venant de ses leads":"Clients encaissés"), cls.length], ["CA encaissé", eur(ca)], ["Commission", _appel?("Optin "+frPct(appelPcts(it).optin)+" · Autobook "+frPct(appelPcts(it).auto)):((Number(er.pct)||0)+" %"+(it.rateFrom&&String(M)<String(it.rateFrom)?" (ancienne REM)":""))]);
       cls.forEach(c=>{ const nmC=((c.nom||"")+" "+(c.prenom||"")).trim(); const ig=c.instagram?' <a href="'+escapeHtml(instaUrl(c.instagram))+'" target="_blank" rel="noopener" style="color:#ff8fd0">📸</a>':""; rows.push(["↳ "+escapeHtml(nmC)+ig, eur(paidInMonth(c,M))]); }); }
     if(prime) rows.push(["🎁 Prime palier ("+(pp.seuil/1000)+"k)", eur(prime)]);
     if(!fixe && !pct){
@@ -4405,7 +4475,7 @@ function renderFinance(){
         setBy.forEach(c=>{ const nmC=((c.nom||"")+" "+(c.prenom||"")).trim(); rows.push(["↳ "+escapeHtml(nmC), eur(paidInMonth(c,M))+" encaissé"]); }); }
       if(!closedBy.length && !setBy.length) rows.push(["Clients rattachés ce mois","aucun (vérifie le champ Closer/Setter sur les fiches)"]);
     }
-    return {m:n, autoAmount: fixe + (_appel?setterAppelCommission(cls,M,pct):ca*pct) + prime, caEnc:ca, prime, primeOn:!!er.prime, custom:(!fixe&&!pct), rows, detailNum:dn, callset:(role==="setter"?n:null), role, label:(it.label||ROLE_LBL[role]||role)};
+    return {m:n, hidden:!!it.hidden, out:!!it.out, autoAmount: fixe + (_appel?setterAppelCommission(cls,M,pct,it):ca*pct) + prime, caEnc:ca, prime, primeOn:!!er.prime, custom:(!fixe&&!pct), rows, detailNum:dn, callset:(role==="setter"?n:null), role, label:(it.label||ROLE_LBL[role]||role)};
   });
   // Détail ÉDITABLE : si tu as enregistré des lignes custom → elles font foi (total = leur somme). Sinon = détail auto (recalculé).
   pay.forEach(p=>{ const saved=statOf(p.m,M).lines; const isEd=Array.isArray(saved)&&saved.length>0;
@@ -4413,6 +4483,7 @@ function renderFinance(){
     p.amount=isEd?p.effDetail.reduce((s,x)=>s+(Number(x.a)||0),0):(p.autoAmount||0); });
   const ov=n=>{ const o=statOf(n,M).override; return (o!=null&&o!=="")?Number(o):null; };
   pay.forEach(p=>{ const o=ov(p.m); p.eff=(o!=null)?o:p.amount; });
+  for(let i=pay.length-1;i>=0;i--){ if((pay[i].hidden||pay[i].out) && Math.abs(Number(pay[i].eff)||0)<0.005) pay.splice(i,1); } // sorti + 0 € ce mois → ligne masquée
   const totalPaie=pay.reduce((s,p)=>s+p.eff,0);
   const prestaTot=prestaList(M).reduce((a,p)=>a+(Number(p.amount)||0),0); // total à payer (tout le monde)
   const prestaMarge=prestaMargeTot(M); // part comptée dans la marge (certains exclus / partiels)
