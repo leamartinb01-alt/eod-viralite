@@ -465,7 +465,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026 c</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1250,6 +1250,7 @@ async function addMember(){
   CONFIG.TEAM.push({name:n,title:t,role});
   const addp=ensureInPayList(n, role, t);
   await saveTeamCfg();
+  { const lk=roleListKey(role); if(lk && db){ SETTINGS[lk]=(SETTINGS[lk]||[]).slice(); if(!SETTINGS[lk].some(x=>eqName(x,n))){ SETTINGS[lk].push(n); try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true,[lk]:SETTINGS[lk]},{merge:true}); }catch(e){} } } } // liste des fiches clients
   if(addp){ await _persistPayList(); if($("settingsBox")) renderSettings(); if($("finMonth")) renderFinance(); }
   rebuildMemberSelect(); renderTeam();
   if(addp){ alert(n+" ajouté à l'équipe ✓\n\nAjouté aussi dans « Gens à payer » : "+role+(addp.pct?(" "+addp.pct+" %"):" (manuel)")+", payé à partir de ce mois.\nTu peux ajuster son % / fixe dans Réglages → Gens à payer."); }
@@ -1504,12 +1505,12 @@ function payRow(it){ it=normPay(it)||{name:"",role:"autre",label:"",pct:0,fixe:0
     <input class="pyFixe" type="text" inputmode="numeric" placeholder="fixe €" title="Salaire fixe mensuel en € — souvent vide pour un closer/setter" value="${it.fixe?it.fixe:''}" style="width:70px">
     ${_appel?`<span class="gbadge" title="REM automatique : 5% sur les clients Optin, 1,5% sur les clients Autobook (selon le champ « Provenance » de chaque fiche client). Le % à gauche ne sert que de repli si un client n'est pas tagué." style="border-color:#8fc4ff;color:#8fc4ff;font-weight:800;white-space:nowrap;font-size:11px">📞 5% Optin · 1,5% Autobook (auto)</span>`:''}
     <label class="ck" title="Touche les primes paliers (comme Ilyas)" style="white-space:nowrap"><input class="pyPrime" type="checkbox" ${it.prime?'checked':''}>🎁 paliers</label>
-    <label class="ck" style="white-space:nowrap" title="Si tu changes sa REM : mets le NOUVEAU % / fixe à gauche, et le mois à partir duquel ça s'applique ici. Les mois d'avant gardent l'ancien automatiquement (%, fixe ET paliers). Laisse vide = pas de changement daté.">✏️ REM dès <input class="pyRateFrom" type="month" title="Mois d'entrée en vigueur du nouveau montant (mois entier, pas de prorata)" value="${escapeHtml(curFrom)}" style="width:140px"></label>
+    <label class="ck" style="display:none" title="Si tu changes sa REM : mets le NOUVEAU % / fixe à gauche, et le mois à partir duquel ça s'applique ici. Les mois d'avant gardent l'ancien automatiquement (%, fixe ET paliers). Laisse vide = pas de changement daté.">✏️ REM dès <input class="pyRateFrom" type="month" title="Mois d'entrée en vigueur du nouveau montant (mois entier, pas de prorata)" value="${escapeHtml(curFrom)}" style="width:140px"></label>
     <button type="button" class="xrow pyAdvBtn" title="Date d'entrée dans l'équipe / archivage" onclick="togglePyAdv(this)" style="width:auto;padding:0 8px">${advBadge}</button>
     <button type="button" class="xrow" title="Monter" onclick="movePy(this,-1)">↑</button>
     <button type="button" class="xrow" title="Descendre" onclick="movePy(this,1)">↓</button>
     <button type="button" class="xrow" title="Supprimer de la liste (le passé déjà payé reste intact)" onclick="delPy(this)">🗑</button>
-    ${_hasRates?`<div style="flex-basis:100%;margin-top:2px">${rateHistoryChips(it)}</div>`:""}
+
     <div class="pyAdv" style="flex-basis:100%;display:none;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);overflow:hidden">
       <div style="padding:11px 14px">
         <div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7ee2a3;margin-bottom:7px">🟢 Entrée dans l'équipe</div>
@@ -1579,6 +1580,7 @@ function loginLinkBadges(name, access){ name=(name||"").trim(); if(!name) return
     pB=ok("💶 Rému : "+escapeHtml(rem)+(er.prime?" 🎁":"")); }
   else pB=ko(pe?"⚠️ fiche de paie arrêtée":"⚠️ pas de fiche de paie");
   return `<div class="sub2" style="flex-basis:100%;font-size:11px">${tB} &nbsp;·&nbsp; ${pB}</div>`; }
+function roleListKey(role){ return role==="setter"?"setters":role==="closer"?"closers":role==="coach"?"coachs":""; }
 /* ➕ NOUVELLE PERSONNE — TOUT EN UN : un seul formulaire crée l'identifiant + le membre d'équipe (donc son EOD) + sa fiche de rémunération.
    N'écrit QUE des ajouts (ne modifie aucune fiche existante) → aucun chiffre existant ne bouge. La paie démarre au mois en cours. */
 const NP_POSTES={
@@ -1595,17 +1597,17 @@ function npPosteChange(){ const P=NP_POSTES[$("npPoste").value]||{}; if($("npPct
 function newPersonCard(){
   return `<div style="border:1px solid rgba(126,226,163,.4);background:rgba(52,199,89,.06);border-radius:14px;padding:14px;margin:0 0 14px">
     <div style="font-weight:800;font-size:14px;margin-bottom:2px">➕ Nouvelle personne — tout en un</div>
-    <div class="sub2" style="margin-bottom:8px">Tu remplis une seule fois : ça crée son <b>identifiant</b>, l'ajoute à l'<b>équipe</b> (son EOD est prêt) et crée sa <b>fiche de rémunération</b>.</div>
+    <div class="sub2" style="margin-bottom:8px">Tu remplis une seule fois : la personne est ajoutée à l'<b>équipe</b>, à la liste des <b>setters / closers / coachs</b> des fiches clients (pour ses commissions) et à la <b>rémunération</b>. Si tu mets un e-mail et un code, elle a aussi son <b>accès</b> ; sinon elle reste en interne, juste pour toi.</div>
     <div class="payin">
       <div><label>Prénom</label><input id="npName" type="text" placeholder="Ex : Sarah"></div>
       <div><label>Poste</label><select id="npPoste" onchange="npPosteChange()">${Object.keys(NP_POSTES).map(k=>`<option value="${k}">${NP_POSTES[k].l}</option>`).join("")}</select></div>
-      <div><label>Email (connexion)</label><input id="npEmail" type="email" placeholder="email"></div>
-      <div><label>Code perso</label><input id="npCode" type="text" placeholder="code perso"></div>
+      <div><label>Email (connexion) — facultatif</label><input id="npEmail" type="email" placeholder="vide = pas d'accès à l'appli"></div>
+      <div><label>Code perso — facultatif</label><input id="npCode" type="text" placeholder="vide = pas d'accès"></div>
       <div><label>% commission</label><input id="npPct" type="text" inputmode="decimal" value="5" placeholder="%"></div>
       <div><label>Fixe € / mois</label><input id="npFixe" type="text" inputmode="numeric" placeholder="0"></div>
     </div>
     <label class="ck" style="margin-top:8px;display:inline-flex"><input id="npPrime" type="checkbox" checked>🎁 touche les primes paliers</label>
-    <button type="button" class="btn" style="margin-top:10px" onclick="createPerson()">Créer la personne (identifiant + équipe/EOD + rémunération)</button>
+    <button type="button" class="btn" style="margin-top:10px" onclick="createPerson()">Créer la personne</button>
     <div id="npMsg" class="msg" style="display:none;margin-top:8px"></div>
   </div>`; }
 async function createPerson(){
@@ -1614,7 +1616,10 @@ async function createPerson(){
   const say=(cls,t)=>{ const m=$("npMsg"); if(m){ m.className="msg "+cls; m.style.display="block"; m.innerHTML=t; } };
   let name=g("npName"); const email=g("npEmail").toLowerCase(), code=g("npCode");
   const P=NP_POSTES[g("npPoste")]; if(!P) return;
-  if(!name||!email||!code){ say("err","Il me faut le prénom, l'email et le code perso."); return; }
+  if(!name){ say("err","Il me faut au moins le prénom."); return; }
+  if((email&&!code)||(!email&&code)){ say("err","Pour un accès à l'appli il faut l'e-mail ET le code. Laisse les deux vides si la personne n'a pas besoin d'accès."); return; }
+  const withLogin=!!(email&&code);
+  if(!withLogin && !P.role){ say("err","« Montants seuls » est uniquement un accès : il faut un e-mail et un code."); return; }
   const num=v=>Number(String(v||"").replace(",",".").replace(/[^0-9.]/g,""))||0;
   const pct=num(g("npPct")), fixe=num(g("npFixe")), prime=!!($("npPrime")&&$("npPrime").checked);
   if(!fbReady()){ say("err","Backend non connecté."); return; } initFirebase();
@@ -1623,8 +1628,8 @@ async function createPerson(){
     // On relit la base juste avant d'écrire → impossible d'écraser un identifiant ou une fiche de paie existants.
     const ref=db.collection("setter_stats").doc(SETTINGS_DOC); const snap=await ref.get(); const x=snap.exists?snap.data():{};
     const logins=Array.isArray(x.logins)?x.logins.slice():(SETTINGS.logins||[]).slice();
-    if(logins.some(l=>l&&String(l.email||"").trim().toLowerCase()===email)){ say("err","Cet email a déjà un identifiant."); return; }
-    if(logins.some(l=>l&&l.name&&eqName(l.name,name))){ say("err","« "+escapeHtml(name)+" » a déjà un identifiant (voir la liste plus bas)."); return; }
+    if(withLogin && logins.some(l=>l&&String(l.email||"").trim().toLowerCase()===email)){ say("err","Cet email a déjà un identifiant."); return; }
+    if(withLogin && logins.some(l=>l&&l.name&&eqName(l.name,name))){ say("err","« "+escapeHtml(name)+" » a déjà un identifiant (voir la liste plus bas)."); return; }
     const done=[]; const payload={isSettings:true}; let teamChanged=false;
     if(P.role){
       await loadTeamCfg();
@@ -1639,18 +1644,51 @@ async function createPerson(){
       else { pl.push({name, label:P.title, role:P.role, pct, fixe, prime, archived:false, archivedFrom:"", from:monthStr()}); payload.payList=pl; SETTINGS.payList=pl;
         done.push("💶 Rému : "+(P.title==="Setter Appel"?"5% Optin · 1,5% Autobook":((pct?pct+"%":"")+(pct&&fixe?" + ":"")+(fixe?fixe+"€ fixe":"")+(!pct&&!fixe?"manuel":"")))+(prime?" 🎁":"")+" — à partir de "+escapeHtml(monthLabelFr(monthStr()))); }
     }
-    logins.push({name, email, code, role:P.access}); payload.logins=logins;
-    await ref.set(payload,{merge:true}); SETTINGS.logins=logins;
+    // Liste déroulante des fiches clients (Setter / Closer / Coach) → indispensable pour que ses clients lui soient attribués et que ses commissions tombent
+    const lk=roleListKey(P.role); if(lk){ const cur=(Array.isArray(x[lk])?x[lk]:(SETTINGS[lk]||[])).slice(); if(!cur.some(n=>eqName(n,name))){ cur.push(name); payload[lk]=cur; SETTINGS[lk]=cur; done.push("📋 Ajouté·e à la liste des "+(lk==="setters"?"setters":lk==="closers"?"closers":"coachs")+" des fiches clients"); } }
+    if(withLogin){ logins.push({name, email, code, role:P.access}); payload.logins=logins; }
+    await ref.set(payload,{merge:true}); if(withLogin) SETTINGS.logins=logins;
     if(teamChanged) await saveTeamCfg();
-    done.unshift("🔑 Identifiant créé ("+escapeHtml(email)+")");
+    done.unshift(withLogin?("🔑 Accès créé ("+escapeHtml(email)+")"):"🔒 Pas d'accès à l'appli (personne en interne)");
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
     say("ok","✅ <b>"+escapeHtml(name)+"</b> est créé·e :<br>"+done.join("<br>"));
   }catch(e){ say("err","Erreur : "+escapeHtml(e.message)); }
 }
+/* 👥 VUE SIMPLE : qui est dans l'équipe, et un seul bouton pour sortir quelqu'un (accès + équipe + rému d'un coup). */
+function peopleBlock(){ const names=[]; const add=n=>{ n=String(n||"").trim(); if(n && !names.some(x=>eqName(x,n))) names.push(n); };
+  (CONFIG.TEAM||[]).filter(m=>!m.archived).forEach(m=>add(m.name)); (SETTINGS.logins||[]).forEach(l=>add(l&&l.name));
+  (SETTINGS.payList||[]).map(normPay).filter(p=>p&&p.name&&!p.archived&&!p.hidden).forEach(p=>add(p.name));
+  const M=monthStr();
+  const rows=names.map(n=>{ const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,n)&&!m.archived); const lg=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,n)); const pe=(SETTINGS.payList||[]).map(normPay).find(p=>p&&p.name&&eqName(p.name,n)&&!p.hidden);
+    const acc=lg?normAccess(lg.role):""; const poste=tm?(tm.title||tm.role):(pe?(pe.label||ROLE_LBL[pe.role]||""):(acc==="admin"?"Admin":acc==="hos"?"Head of Sales":acc==="finance"?"Montants seuls":""));
+    let rem="pas de rému"; if(pe && payActiveMonth(pe,M)){ const er=effRate(pe,M); rem=isAppelPerson(pe)?"5 % Optin · 1,5 % Autobook":((er.pct?er.pct+" %":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+" € fixe":"")+(!er.pct&&!er.fixe?"montant manuel":"")); if(pe.archived) rem+=" (dernier mois)"; }
+    return `<div class="kv" style="align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span class="k"><b style="font-size:14.5px">${escapeHtml(n)}</b> <span class="sub2">· ${escapeHtml(poste||"—")}</span><br><span class="sub2" style="font-size:11.5px">${lg?"🔑 "+escapeHtml(lg.email||""):"🔑 pas d'identifiant"} · 💶 ${escapeHtml(rem)}</span></span>
+      <span class="v">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'))">🚪 Sortir</button>`}</span></div>`; }).join("");
+  return `<div class="setblock"><h3>👥 Les personnes</h3>
+    ${newPersonCard()}
+    <div style="font-weight:800;font-size:13px;margin:4px 0 2px">Actuellement dans l'appli (${names.length})</div>
+    ${rows||'<div class="sub2">Personne pour l\'instant.</div>'}
+    <div id="ppMsg" class="msg" style="display:none;margin-top:8px"></div>
+    <div class="hint" style="margin-top:8px"><b>🚪 Sortir</b> = la personne quitte l'équipe : son accès est coupé, elle disparaît de l'équipe, des EOD et des rémunérations. Le mois en cours lui reste payé, et tout le passé est conservé (aucun chiffre ne change).</div></div>`; }
+async function removePerson(name){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } name=String(name||"").trim(); if(!name) return;
+  if(!confirm("Sortir "+name+" ?\n\n• Son accès à l'appli est coupé tout de suite.\n• Il/elle disparaît de l'équipe, des EOD et de la liste des rémunérations.\n• Le mois en cours lui reste payé ; plus rien à partir du mois prochain.\n• Tout l'historique est conservé : aucun chiffre passé ne change.")) return;
+  if(!fbReady()){ alert("Backend non connecté."); return; } initFirebase();
+  const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+1); const nextM=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  try{
+    const ref=db.collection("setter_stats").doc(SETTINGS_DOC); const snap=await ref.get(); const x=snap.exists?snap.data():{};
+    const logins=(Array.isArray(x.logins)?x.logins:(SETTINGS.logins||[])).filter(l=>!(l&&l.name&&eqName(l.name,name)));
+    const pl=((Array.isArray(x.payList)&&x.payList.length)?x.payList:(SETTINGS.payList||[])).map(p=>{ if(!(p&&p.name&&eqName(p.name,name))) return p; const o=Object.assign({},p); if(!(o.archived&&o.archivedFrom)){ o.archived=true; o.archivedFrom=nextM; } o.hidden=true; return o; });
+    const upd={isSettings:true, logins, payList:pl};
+    ["setters","closers"].forEach(k=>{ const cur=Array.isArray(x[k])?x[k]:(SETTINGS[k]||[]); const nx=cur.filter(n=>!eqName(n,name)); if(nx.length!==cur.length){ upd[k]=nx; SETTINGS[k]=nx; } });
+    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl;
+    await loadTeamCfg(); let t=false; (CONFIG.TEAM||[]).forEach(m=>{ if(eqName(m.name,name) && !(m.archived&&m.hidden)){ m.archived=true; m.hidden=true; t=true; } }); if(t) await saveTeamCfg();
+    renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
+    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" est sorti·e : accès coupé, retiré·e de l'équipe et des rémunérations (mois en cours conservé)."; }
+  }catch(e){ alert("Erreur : "+e.message); } }
 function addLogin(){ const box=$("loginBox"); if(box){ box.insertAdjacentHTML("beforeend", loginRow({role:"team"})); const i=box.lastElementChild.querySelector(".lgName"); if(i) i.focus(); } }
 function renderSettings(){
   const box=$("settingsBox"); if(!box) return;
-  let html=SET_KEYS.map(k=>{
+  let html=peopleBlock()+SET_KEYS.map(k=>{
     const rows=(SETTINGS[k]||[]).map(v=>liRow(v)).join("");
     return `<div class="setblock"><h3>${SET_LABELS[k]}</h3><div class="li-${k}">${rows}</div>
       <button type="button" class="addrow" onclick="addLi('${k}')">+ Ajouter</button></div>`;
@@ -1680,10 +1718,10 @@ function renderSettings(){
     <div style="width:56px">%</div>
     <div style="width:70px">Fixe €</div>
     <div style="white-space:nowrap">🎁 paliers</div>
-    <div style="white-space:nowrap">✏️ REM dès</div>
     <div style="white-space:nowrap">📅</div>
   </div>`;
-  html+=`<div class="setblock"><h3>💸 Personnes à payer (Finance) — ordre & calcul</h3>
+  html+=`<details class="cdet" style="margin:14px 0"><summary style="font-weight:800;padding:10px 2px">✏️ Modifier une rémunération, un e-mail ou un code (détail)</summary>
+  <div class="setblock"><h3>💸 Rémunérations — % et fixe</h3>
     ${payHead}
     <div id="payListBox">${pr}</div>
     <button type="button" class="addrow" onclick="addPy()">+ Ajouter une personne à payer</button>
@@ -1693,7 +1731,7 @@ function renderSettings(){
       Le <b>%</b> s'applique toujours à l'encaissé de SES clients : <b>Closer</b> → ceux qu'il a closés (champ « Closer » de la fiche client) · <b>Setter</b> → ceux venant de ses leads (champ « Setter »).<br>
       Ex : Anthony = Closer + 10 % · Ilyas = Setter + 5 % · Lucas = Setter + 5 % + fixe 700 · Romain = Coach + fixe 2000 · Léa = Autre + fixe.<br>
       <b>🎁 paliers</b> = la personne touche les primes paliers (comme Ilyas) — coche-la pour un nouveau setter/closer pour qu'il ait exactement le même système.<br>
-      <b>✏️ REM dès</b> (sur chaque ligne) = pour changer une rému <b>sans toucher au passé</b> : modifie son % / fixe / paliers, puis mets le <b>mois</b> à partir duquel ça s'applique, et <b>Enregistre</b>. L'ancien montant (%, fixe <b>et</b> paliers) est gardé tout seul pour les mois d'avant. Le changement vaut pour le <b>mois entier</b> choisi et les suivants (jamais de prorata). L'historique s'affiche en petit sous la ligne. Laisse vide = le montant s'applique à tous les mois (comme avant).<br>
+      Changer un % ou un fixe ne touche pas aux mois terminés : ils sont <b>verrouillés automatiquement</b>.<br>
       Le bouton <b>📅</b> (à droite) ouvre juste l'<b>entrée dans l'équipe</b> (un nouvel arrivé n'apparaît qu'à partir de son mois d'arrivée) et l'<b>archivage</b> (plus payé à partir d'un mois ; le passé reste intact).<br>
       Laisse % et fixe vides = paiement manuel (tu mets le montant dans Finance). Flèches ↑↓ pour l'ordre.</div></div>`;
   const ck=(SETTINGS.checks||[]).map(chkRow).join("");
@@ -1702,8 +1740,7 @@ function renderSettings(){
     <button type="button" class="addrow" onclick="addChk()">+ Ajouter une case</button>
     <div class="hint">Ce sont les cases d'onboarding (WhatsApp, accès, etc.) qui apparaissent sur chaque fiche client. Mets un emoji + un texte court.</div></div>`;
   const lg=(SETTINGS.logins||[]).map(loginRow).join("");
-  html+=`<div class="setblock"><h3>🔑 Identifiants (accès par personne)</h3>
-    ${newPersonCard()}
+  html+=`<div class="setblock"><h3>🔑 Identifiants — e-mail, code, accès</h3>
     <div id="loginBox">${lg}</div>
     <button type="button" class="addrow" onclick="addLogin()">+ Ajouter un identifiant seul (à la main)</button>
     <div class="hint"><b>Le plus simple : le cadre vert « Nouvelle personne »</b> — une seule saisie crée l'identifiant, l'ajoute à l'équipe (EOD) et crée sa rémunération. Sous chaque identifiant tu vois s'il est bien rattaché (✅ Équipe + EOD · 💶 Rému). Si tu ajoutes un identifiant à la main, il est rattaché à l'équipe et à la paie tout seul à l'enregistrement.<br>Chaque personne se connecte avec son <b>email + son code perso</b>. Choisis son <b>rôle</b> :<br>
@@ -1713,20 +1750,7 @@ function renderSettings(){
       • <b>Head of Sales</b> → tous ses onglets habituels (EOD, Équipe, Objectifs, Coaching, Impayés, Immersive, Clients) + la <b>Finance</b>, le tout <b>en lecture seule</b>. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS ta rému COO, la marge nette, les Comptes Dubaï ni les Réglages.<br>
       • <b>Montants seuls</b> → UNIQUEMENT le tableau des encaissements, en lecture seule (si tu veux quelqu'un qui ne voit QUE ça).<br>
       • <b>Admin (Léa)</b> → tout.<br>
-      Finance, Comptes (Dubai) et Réglages restent réservés à toi (Admin) uniquement. Quand quelqu'un part, supprime sa ligne. Le code maître admin reste en secours.</div></div>`;
-  html+=`<div class="setblock"><h3>🩹 Réparer une attribution Setter / Closer</h3>
-    <div class="payin">
-      <div><label>Champ à corriger</label><select id="rpField"><option value="setter">Setter</option><option value="closer">Closer</option></select></div>
-      <div><label>Nom à assigner (ex : Ilyas)</label><input id="rpName" type="text" placeholder="Ilyas"></div>
-    </div>
-    <input id="rpSearch" class="srch" placeholder="🔎 Filtrer les clients par nom…" oninput="renderRepairList()" style="margin-top:8px">
-    <div id="rpList" style="max-height:340px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:6px 10px"></div>
-    <button type="button" class="btn ghost" style="margin-top:8px" onclick="applyRepair()">✅ Assigner aux clients cochés</button>
-    <div id="rpMsg" class="msg"></div>
-    <div class="hint">Coche les clients, choisis le champ (Setter/Closer) et le nom (ex. « Ilyas »), puis clique. Ça ré-écrit juste ce champ sur les fiches cochées — rien d'autre ne bouge. Pratique si une attribution a sauté (ses commissions reviennent aussitôt).</div></div>`;
-  html+=`<div class="setblock"><h3>🔍 Contrôle de cohérence des noms</h3>
-    <div class="hint">Un EOD ne remonte que si le <b>nom de connexion</b> de la personne est identique à son nom dans l'<b>équipe</b>. Ce contrôle liste les écarts (ex. « Jonathan » connecté ≠ « John » dans l'équipe) — à corriger pour que tout remonte.</div>
-    <div id="nameCheckBox" style="margin-top:8px"></div></div>`;
+      Finance, Comptes (Dubai) et Réglages restent réservés à toi (Admin) uniquement. Quand quelqu'un part, supprime sa ligne. Le code maître admin reste en secours.</div></div></details>`;
   box.innerHTML=html;
   renderRepairList();
   renderNameCheck();
@@ -1835,7 +1859,7 @@ async function saveSettings(){
     if(tm){ // déjà dans l'équipe : si c'est un setter actif et que tu as changé son canal ici → on met à jour son intitulé (donc son EOD)
       if(l.role==="setter" && tm.role==="setter" && !tm.archived){ const want=l._chan==="linkedin"?"linkedin":l._chan==="appel"?"appel":"insta"; if(memberChannel(tm)!==want){ tm.title=_chanTitle[l._chan||""]; _teamTouched=true; } }
       return; }
-    const title=l.role==="setter"?_chanTitle[l._chan||""]:(ROLE_LABEL[l.role]||"Membre"); CONFIG.TEAM.push({name:l.name, title, role:l.role}); ensureInPayList(l.name, l.role, title); _linked.push(l.name); _teamTouched=true; }); }
+    const title=l.role==="setter"?_chanTitle[l._chan||""]:(ROLE_LABEL[l.role]||"Membre"); CONFIG.TEAM.push({name:l.name, title, role:l.role}); ensureInPayList(l.name, l.role, title); { const lk=roleListKey(l.role); if(lk){ SETTINGS[lk]=(SETTINGS[lk]||[]).slice(); if(!SETTINGS[lk].some(x=>eqName(x,l.name))) SETTINGS[lk].push(l.name); } } _linked.push(l.name); _teamTouched=true; }); }
   _gl.forEach(l=>{ delete l._chan; });
   const m=$("settingsMsg"); m.className="msg"; m.style.display="block"; m.textContent="Enregistrement…";
   if(_teamTouched){ await saveTeamCfg(); try{ rebuildMemberSelect(); }catch(e){} }
@@ -3852,16 +3876,16 @@ const CLIENT_FIELDS=[
   { key:"drive",label:"📁 Drive / dossier client (lien) — accessible aux coachs",type:"text" },
   { key:"programme",label:"Programme",type:"select" },
   { key:"tunnel",label:"🎯 Tunnel de vente inclus (nouveauté — Mentorat / Partenariat)",type:"check" },
-  { key:"date_debut",label:"Date de début (contrat)",type:"date" },{ key:"date_fin",label:"Date de fin (auto = onboarding + mois d'accès de l'offre — ne sert que si onboarding ou offre manquants)",type:"date" },
-  { key:"onboarding_date",label:"Date d'onboarding (début du suivi coaching)",type:"date" },
+  { key:"date_debut",label:"Date de début du contrat — à remplir par le closer",type:"date" },{ key:"date_fin",label:"Date de fin — automatique (onboarding + durée de l'offre), sinon à remplir par le coach",type:"date" },
+  { key:"onboarding_date",label:"Date d'onboarding — à remplir par le coach",type:"date" },
   { key:"budget",label:"💰 Budget que la personne avait annoncé à l'appel (€)",type:"number" },
   { key:"montant",label:"Montant total du contrat (€)",type:"number" },{ key:"encaisse",label:"Total encaissé (€) — OU laisse vide et coche l'échéancier (l'app prend le plus grand des deux)",type:"number" },
   { key:"upsell",label:"⬆️ Upsell signé (prolongation)",type:"check" },
   { key:"upsell_montant",label:"Montant de l'upsell (€) — s'ajoute au contrat + à l'encaissé (ajoute les échéances ci-dessous)",type:"number" },
   { key:"cgv",label:"CGV",type:"select" },
-  { key:"setter",label:"Setter (qui a sourcé)",type:"select" },
-  { key:"appel_src",label:"📞 Provenance (si setter appel) — Optin = 5% · Autobook = 1,5%",type:"select",options:["","Optin","Autobook"] },
-  { key:"closer",label:"Closer",type:"select" },
+  { key:"setter",label:"Setter (qui a sourcé) — vérifie sur le lien de l'événement",type:"select" },
+  { key:"appel_src",label:"📞 Ce client vient d'un Optin (5 %) ou d'un Autobook (1,5 %) ?",type:"select",options:["","Optin","Autobook"] },
+  { key:"closer",label:"Closer — à remplir",type:"select" },
   { key:"statut",label:"Statut",type:"select" },
   { key:"impaye",label:"⚠️ Impayé — suivi recouvrement (apparaît dans l'onglet Impayés, visible par l'équipe)",type:"check" },
   { key:"adresse",label:"Adresse",type:"textarea" },
@@ -3873,21 +3897,28 @@ function renderClientForm(data){
   CLIENT_FIELDS.forEach(f=>{
     if((f.key==="montant"||f.key==="encaisse"||f.key==="upsell"||f.key==="upsell_montant") && !canSeeMoney()) return; // argent + upsell = admin + Anthony
     if(f.type==="check"){ const cc=f.key==="upsell"?' onchange="updateEncTotal()"':''; box.insertAdjacentHTML("beforeend", `<label class="ckline"><input type="checkbox" id="cf_${f.key}" ${data[f.key]?"checked":""}${cc}> ${f.label}</label>`); return; }
-    const v=data[f.key]!=null?String(data[f.key]):""; let inp;
-    if(f.type==="select"){ let opts=fieldOptions(f.key)||f.options||[]; if(v && !opts.includes(v)) opts=[v].concat(opts); /* 🛡️ garde la valeur existante même si elle n'est plus dans la liste (ex. setter « Ilyas » retiré des réglages) → ne s'efface plus toute seule à l'enregistrement */ const oc=f.key==="programme"?' onchange="onOfferPick()"':''; inp=`<select id="cf_${f.key}"${oc}>${opts.map(o=>o===""?`<option value="" ${v===""?"selected":""}>— aucun (laisser vide) —</option>`:`<option ${o===v?"selected":""}>${escapeHtml(o)}</option>`).join("")}</select>${(f.key==="setter"||f.key==="closer")?'<div class="hint">Choisis « — aucun — » pour retirer '+(f.key==="setter"?"le setter":"le closer")+' de cette fiche (erreur de saisie).</div>':''}${f.key==="programme"?'<div class="hint" id="offerHint"></div>':''}`; }
+    let v=data[f.key]!=null?String(data[f.key]):""; let inp;
+    if(f.key==="date_debut" && !v && currentClientId==null) v=todayStr(); // nouvelle fiche → date du jour mise toute seule (modifiable)
+    if(f.type==="select"){ let opts=fieldOptions(f.key)||f.options||[]; if(v && !opts.includes(v)) opts=[v].concat(opts); /* 🛡️ garde la valeur existante même si elle n'est plus dans la liste (ex. setter « Ilyas » retiré des réglages) → ne s'efface plus toute seule à l'enregistrement */ const oc=f.key==="programme"?' onchange="onOfferPick()"':(f.key==="setter"?' onchange="toggleAppelSrc()"':''); inp=`<select id="cf_${f.key}"${oc}>${opts.map(o=>o===""?`<option value="" ${v===""?"selected":""}>— aucun (laisser vide) —</option>`:`<option ${o===v?"selected":""}>${escapeHtml(o)}</option>`).join("")}</select>${(f.key==="setter"||f.key==="closer")?'<div class="hint">Choisis « — aucun — » pour retirer '+(f.key==="setter"?"le setter":"le closer")+' de cette fiche (erreur de saisie).</div>':''}${f.key==="programme"?'<div class="hint" id="offerHint"></div>':''}`; }
     else if(f.type==="textarea"){ inp=`<textarea id="cf_${f.key}">${escapeHtml(v)}</textarea>`; }
     else { let oc=""; if(f.key==="montant"||f.key==="encaisse"||f.key==="upsell_montant") oc=' oninput="updateEncTotal()"'; else if(f.key==="onboarding_date") oc=' onchange="recalcFin()"'; else if(f.key==="date_fin") oc=' onchange="markFinManual()"'; inp=`<input id="cf_${f.key}" type="${f.type}" inputmode="${f.type==='number'?'numeric':'text'}" value="${escapeHtml(v)}"${oc} />`; if(f.key==="date_fin") inp+=`<input type="hidden" id="cf_date_fin_manual" value="${data.date_fin_manual?'1':''}"><div class="hint" id="finHint"></div>`; }
+    if(f.key==="appel_src"){ box.insertAdjacentHTML("beforeend",`<div id="appelSrcWrap"><label>${f.label}</label>${inp}<div class="hint">Demandé seulement quand le setter est un setter appel : c'est ce qui fixe sa commission sur ce client.</div></div>`); return; }
     box.insertAdjacentHTML("beforeend",`<label>${f.label}</label>${inp}`);
   });
+  toggleAppelSrc();
   (SETTINGS.checks||[]).forEach(f=>{ box.insertAdjacentHTML("beforeend", `<label class="ckline"><input type="checkbox" id="cf_${f.key}" ${data[f.key]?"checked":""}> ${escapeHtml(f.label)}</label>`); });
   // Coach(s) assigné(s) — coche un ou les deux
   const sel=coachesOf(data);
   const coachChecks=(SETTINGS.coachs||[]).map(n=>`<label class="ckline" style="display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:0;cursor:pointer;width:auto"><input type="checkbox" class="cfCoach" value="${escapeHtml(n)}" ${sel.includes(n)?"checked":""} style="width:auto"> ${escapeHtml(n)}</label>`).join("");
-  box.insertAdjacentHTML("beforeend", `<label>👤 Coach(s) assigné(s)</label><div id="cf_coachbox" style="display:flex;gap:8px;flex-wrap:wrap">${coachChecks||'<span class="sub2">Ajoute des coachs dans Réglages.</span>'}</div><div class="hint">Coche un ou les deux. Un petit R / J apparaît à côté du client dans Coaching et sur sa fiche.</div>`);
+  box.insertAdjacentHTML("beforeend", `<label>👤 Coach(s) assigné(s)</label><div id="cf_coachbox" style="display:flex;gap:8px;flex-wrap:wrap">${coachChecks||'<span class="sub2">Ajoute des coachs dans Réglages.</span>'}</div>`);
   $("schedRows").innerHTML=""; (data.schedule||[]).forEach(addSchedRow);
   const ms=$("moneySection"); if(ms) ms.classList.toggle("hide", !canSeeMoney()); // argent = admin + Anthony
   onOfferPick(true); updateEncTotal();
 }
+// La question Optin / Autobook n'apparaît que si le setter choisi est un setter appel (ou si elle est déjà remplie sur la fiche).
+function toggleAppelSrc(){ const w=$("appelSrcWrap"); if(!w) return; const st=$("cf_setter"), a=$("cf_appel_src"); const nm=st?st.value:"";
+  const isAp=!!nm && (CONFIG.TEAM||[]).some(m=>eqName(m.name,nm) && m.role==="setter" && memberChannel(m)==="appel");
+  w.style.display=(isAp || (a&&a.value))?"":"none"; }
 function onOfferPick(initial){ const pe=$("cf_programme"); if(!pe) return; const o=offerFor(pe.value); const h=$("offerHint");
   if(h){ let t=o?("🎓 "+o.name+" : "+(o.sessions||"?")+" séances"+(o.months?" · "+o.months+" mois d'accès":"")+(o.price?" · "+o.price+" €":"")):""; const ob=$("cf_onboarding_date"); const fe=(ob&&ob.value&&o&&Number(o.months))?addMonthsISO(ob.value,o.months):""; if(fe) t+=" · 🏁 fin d'accès "+dayLabel(fe); h.textContent=t; }
   if(!initial && o){ const mEl=$("cf_montant"); if(mEl && (!mEl.value || Number(mEl.value)===0) && o.price) mEl.value=o.price; }
@@ -4533,8 +4564,12 @@ function renderFinance(){
 /* ===================== LOGICIELS (déduits de la marge COO) ===================== */
 function logiList(M){ return Array.isArray(LOGI[M])?LOGI[M]:[]; }
 function logiTotal(M){ return logiList(M).reduce((a,p)=>a+(Number(p.amount)||0),0); }
-function renderLogiciel(M){
+function renderLogiciel(M, fromState){
   const box=$("logiCard"); if(!box) return;
+  const _det=box.querySelector("details"); const wasOpen=!!(_det&&_det.open) && box.getAttribute("data-m")===M;
+  // Détail ouvert + rafraîchissement venu d'ailleurs → on garde ce que tu es en train de saisir (rien n'est perdu, rien ne se referme)
+  if(wasOpen && !fromState) LOGI[M]=gatherLogi(M,true);
+  box.setAttribute("data-m",M);
   const list=logiList(M); const tot=logiTotal(M);
   const rows=list.map(p=>`<div class="lrow" data-id="${p.id}" style="display:flex;gap:6px;align-items:center;margin:4px 0">
       <input class="lName" type="text" value="${escapeHtml(p.name||"")}" placeholder="Nom du logiciel (Skool, Calendly…)" style="flex:1;min-width:0">
@@ -4543,7 +4578,7 @@ function renderLogiciel(M){
     </div>`).join("");
   box.innerHTML=`<div class="card" style="margin-top:2px">
     <div class="stat" style="margin:0 0 6px"><div class="box"><div class="n grad-text">${eur(tot)}</div><div class="l">Total logiciels ${monthShort(M)}</div></div></div>
-    <details class="cdet"><summary>💻 Détail des logiciels (${list.length}) — ${eur(tot)}</summary>
+    <details class="cdet" ${wasOpen?"open":""}><summary>💻 Détail des logiciels (${list.length}) — ${eur(tot)}</summary>
       <div class="sub2" style="margin:6px 0">Juste le nom + le montant (les montants viennent de tes comptes Wio). Ce total est <b>déduit automatiquement de ta marge COO</b>.</div>
       ${rows}
       <button type="button" class="addrow" style="margin-top:8px" onclick="addLogiLine('${M}')">+ Ajouter un logiciel</button>
@@ -4559,19 +4594,20 @@ function gatherLogi(M, keepEmpty){ const box=$("logiCard"); if(!box) return logi
     return { id, name:(r.querySelector(".lName").value||"").trim(), amount:Number(r.querySelector(".lAmt").value)||0 };
   });
   return keepEmpty ? arr : arr.filter(x=>x.name||x.amount); }
-function addLogiLine(M){ const list=gatherLogi(M,true); list.push({id:"g"+Date.now()+Math.floor(Math.random()*1000), name:"", amount:0}); LOGI[M]=list; renderLogiciel(M); }
+function addLogiLine(M){ const list=gatherLogi(M,true); list.push({id:"g"+Date.now()+Math.floor(Math.random()*1000), name:"", amount:0}); LOGI[M]=list; renderLogiciel(M,true); const i=$("logiCard").querySelectorAll(".lName"); if(i.length) i[i.length-1].focus(); }
 // Reprend les logiciels du mois précédent dans le mois courant (pour ajuster ensuite). N'écrase rien tant que tu n'as pas cliqué Enregistrer.
 function copyLogiFromPrev(M){ const pm=prevMonth(M); const prev=logiList(pm);
   if(!prev.length){ alert("Aucun logiciel enregistré le mois dernier ("+monthLabel(pm)+")."); return; }
   const cur=gatherLogi(M,true).filter(x=>x.name||x.amount);
   if(cur.length && !confirm("Remplacer la liste actuelle par celle de "+monthLabel(pm)+" ("+prev.length+" logiciels) ? Tu pourras ajuster avant d'enregistrer.")) return;
   LOGI[M]=prev.map(p=>({id:"g"+Date.now()+Math.floor(Math.random()*100000), name:p.name||"", amount:Number(p.amount)||0}));
-  renderLogiciel(M); const m=$("lgMsg_"+M); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="Repris de "+monthLabel(pm)+" — ajuste puis clique 💾 Enregistrer."; } }
+  renderLogiciel(M,true); const m=$("lgMsg_"+M); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="Repris de "+monthLabel(pm)+" — ajuste puis clique 💾 Enregistrer."; } }
 async function saveLogi(M){ if(!fbReady())return; initFirebase(); const list=gatherLogi(M); LOGI[M]=list; const m=$("lgMsg_"+M); if(m){m.className="msg";m.style.display="block";m.textContent="Enregistrement…";}
-  try{ await db.collection("setter_stats").doc("logi_"+M).set({isLogi:true,month:M,list}); if(m){m.className="msg ok";m.textContent="Logiciels enregistrés ✓ ("+eur(logiTotal(M))+")";} renderFinance(); }
+  try{ await db.collection("setter_stats").doc("logi_"+M).set({isLogi:true,month:M,list}); renderFinance(); const m2=$("lgMsg_"+M); if(m2){m2.className="msg ok";m2.style.display="block";m2.textContent="Logiciels enregistrés ✓ ("+eur(logiTotal(M))+")";} }
   catch(e){ if(m){m.className="msg err";m.textContent="Erreur : "+e.message;} } }
-async function delLogiLine(M,id){ if(!fbReady())return; initFirebase(); const list=gatherLogi(M).filter(x=>x.id!==id); LOGI[M]=list;
-  try{ await db.collection("setter_stats").doc("logi_"+M).set({isLogi:true,month:M,list}); renderLogiciel(M); }catch(e){ alert("Erreur : "+e.message); } }
+// ✕ = retire la ligne à l'écran seulement. Rien n'est enregistré ni refermé : c'est toi qui cliques « Enregistrer ».
+function delLogiLine(M,id){ LOGI[M]=gatherLogi(M,true).filter(x=>x.id!==id); renderLogiciel(M,true);
+  const m=$("lgMsg_"+M); if(m){ m.className="msg"; m.style.display="block"; m.textContent="Ligne retirée — clique 💾 Enregistrer les logiciels pour valider."; } }
 // Reprend les lignes catégorie "Logiciels" des comptes Wio du mois → section Logiciels (déjà saisi dans les comptes, on ne ressaisit pas)
 async function importLogiFromAccounts(M){ if(!fbReady())return; initFirebase(); const m=$("lgMsg_"+M);
   const msg=(cls,t)=>{ if(m){m.className="msg "+cls;m.style.display="block";m.textContent=t;} };
@@ -4586,7 +4622,7 @@ async function importLogiFromAccounts(M){ if(!fbReady())return; initFirebase(); 
     const imported=logi.map((l,i)=>({ id:"wio_"+M+"_"+i, name:(l.label||l.cat||"Logiciel"), amount:Math.abs(Number(l.eur!=null?l.eur:l.amount)||0) }));
     const list=keep.concat(imported); LOGI[M]=list;
     await db.collection("setter_stats").doc("logi_"+M).set({isLogi:true,month:M,list});
-    renderLogiciel(M); renderFinance();
+    renderLogiciel(M,true); renderFinance();
     const tot=imported.reduce((a,x)=>a+x.amount,0);
     const m2=$("lgMsg_"+M); if(m2){ m2.className="msg ok"; m2.style.display="block"; m2.textContent=imported.length+" logiciels importés depuis les comptes ✓ ("+eur(tot)+")"; }
   }catch(e){ msg("err","Erreur : "+e.message); } }
