@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 02/12/2026 d</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -2215,19 +2215,21 @@ function editoMonths(c){ const months=editoMonthsCount(c), n=months*2, em=c.edit
     for(let q=1;q<=2;q++){ const i=(m-1)*2+q; const e=em[i]||{};
       rows+=`<div class="edrow${e.sent?' on':''}">
         <span class="edm">Q${q}</span>
-        <label class="ck edtoggle"><input type="checkbox" class="edSent" ${e.sent?'checked':''} onchange="this.closest('.edrow').classList.toggle('on',this.checked)"> envoyé</label>
-        <input type="date" class="edDate" value="${escapeHtml(e.date||'')}" title="Date d'envoi">
+        <label class="ck edtoggle"><input type="checkbox" class="edSent" ${e.sent?'checked':''} onchange="this.closest('.edrow').classList.toggle('on',this.checked);edCovUpd(this)"> envoyé</label>
+        <input type="date" class="edDate" value="${escapeHtml(e.date||'')}" title="Date d'envoi" onchange="edCovUpd(this)">
+        <span class="edCov sub2" style="font-size:11.5px;white-space:nowrap">${(e.sent&&e.date)?"→ couvert jusqu'au "+escapeHtml(dayLabel(addDaysISO(e.date,EDITO_COVER_DAYS))):""}</span>
       </div>`; }
     html+=`<div class="edmonth"><div class="edmh">Mois ${m}</div>${rows}</div>`;
   }
   return `<details class="cdet" style="margin-top:10px"><summary>🗓 Calendriers éditoriaux — ${editoDone(c)}/${n} envoyés <span class="sub2">(1 par quinzaine)</span></summary>
     <div class="edbox" data-id="${escapeHtml(c.id)}" style="margin-top:6px">${html}
       <div class="edcover" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
-        <div class="payin">
-          <div><label>📦 Contenu en stock / couvert jusqu'au</label><input type="date" class="edUntil" value="${escapeHtml(c.edito_until||'')}"></div>
+        <div class="edAuto" style="padding:10px 12px;border:1px solid rgba(143,196,255,.35);background:rgba(143,196,255,.08);border-radius:10px;font-weight:700">${edAutoText(editoLastDate(c))}</div>
+        <div class="payin" style="margin-top:8px">
+          <div><label>📦 Plus de stock que ça ? Forcer « couvert jusqu'au » (facultatif)</label><input type="date" class="edUntil" value="${escapeHtml(c.edito_until||'')}"></div>
           <div><label>📝 Note édito</label><input type="text" class="edNote" value="${escapeHtml(c.edito_note||'')}" placeholder="ex : en lancement, 10 réels en stock, commence sept…"></div>
         </div>
-        <div class="hint">Tant que la date « couvert jusqu'au » est dans le futur, le client n'est PAS en retard (il a du contenu d'avance).</div>
+        <div class="hint">La date « couvert jusqu'au » se calcule toute seule : <b>dernier envoi + ${EDITO_COVER_DAYS} jours</b>. Ne remplis la case de gauche que si le client a du contenu d'avance au-delà.</div>
       </div>
       <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="saveEditoM('${c.id}')">💾 Enregistrer</button>
       <div class="edMsg msg"></div></div></details>`; }
@@ -2378,6 +2380,15 @@ async function setCallMgmt(id,kind){ if(!fbReady())return; initFirebase(); const
   try{ await db.collection("clients").doc(id).update(upd); Object.assign(c,upd); renderCoachingTab(); }catch(e){ alert("Erreur : "+e.message); } }
 // Édito : 1 calendrier tous les 15 jours. Retard = basé sur la RÉCENCE du dernier envoyé (pas un compteur cumulé).
 // Si le dernier a été envoyé il y a < 15 j → à jour. Si ≥ 15 j (ou aucun depuis l'onboarding) → en retard.
+const EDITO_COVER_DAYS=14; // un calendrier envoyé couvre 14 jours (ex. envoyé le 22/11 → couvert jusqu'au 6/12)
+function editoAutoCover(c){ const l=editoLastDate(c); return l?addDaysISO(l,EDITO_COVER_DAYS):""; }
+function edAutoText(last){ if(!last) return "📦 Contenu en stock couvert jusqu'au : — (aucun calendrier envoyé)"; const cov=addDaysISO(last,EDITO_COVER_DAYS); const r=daysDiff(todayStr(),cov);
+  return "📦 Contenu en stock couvert jusqu'au : "+dayLabel(cov)+" "+cov.slice(0,4)+(r==null?"":(r>=0?" · encore "+r+" j":" · dépassé de "+(-r)+" j"))+' <span class="sub2" style="font-weight:500">(automatique : dernier envoi le '+dayLabel(last)+" + "+EDITO_COVER_DAYS+" j)</span>"; }
+// Mise à jour en direct quand on coche « envoyé » ou qu'on change une date (avant même d'enregistrer)
+function edCovUpd(el){ const row=el.closest(".edrow"), box=el.closest(".edbox"); if(!row||!box) return;
+  const up=r=>{ const sent=r.querySelector(".edSent").checked, d=r.querySelector(".edDate").value, sp=r.querySelector(".edCov"); if(sp) sp.textContent=(sent&&d)?"→ couvert jusqu'au "+dayLabel(addDaysISO(d,EDITO_COVER_DAYS)):""; return (sent&&d)?d:""; };
+  let last=""; box.querySelectorAll(".edrow").forEach(r=>{ const d=up(r); if(d>last) last=d; });
+  const a=box.querySelector(".edAuto"); if(a) a.innerHTML=edAutoText(last); }
 function editoLastDate(c){ const em=(c&&c.edito)||{}; let d=""; Object.keys(em).forEach(k=>{ const e=em[k]; if(e&&e.sent&&e.date&&String(e.date)>d) d=String(e.date); }); return d; }
 function editoStatus(c){
   const onb=onbDate(c); // onboarding sinon date de contrat → aucun client ne disparaît du suivi
@@ -2385,6 +2396,8 @@ function editoStatus(c){
   if(!onb) return {code:"nodate", label:"🗓 édito : renseigne l'onboarding"+noteTxt, cl:"var(--muted)"};
   const t=todayStr();
   if(onb>t) return {code:"soon", label:`🗓 édito : démarre le ${dayLabel(onb)}${noteTxt}`, cl:"#8fb4ff"};
+  // ⏸ Retard « normal » : une raison a été donnée → en attente, jusqu'au prochain calendrier envoyé (ou jusqu'à ce qu'on retire l'attente)
+  const w=c&&c.edito_wait; if(w&&w.reason){ const l0=editoLastDate(c); if(!(l0&&w.since&&l0>w.since)) return {code:"covered", wait:true, label:`🗓 édito en attente · ⏸ ${escapeHtml(w.reason)}${w.since?" (depuis le "+dayLabel(w.since)+")":""}${noteTxt}`, cl:"#8fb4ff"}; }
   // Override manuel : contenu en stock / couvert jusqu'à une date → pas de retard tant qu'on est avant
   const cov=c&&c.edito_until;
   if(cov && cov>=t){ const r=daysDiff(t,cov)||0; return {code:"covered", label:`🗓 édito en attente · couvert jusqu'au ${dayLabel(cov)} (${r} j restants)${noteTxt}`, cl:"#8fb4ff"}; }
@@ -2393,9 +2406,10 @@ function editoStatus(c){
   if(!last){ if(j<3) return {code:"new", label:`🗓 édito : 1er à envoyer sous 72h de l'onboarding (0/${nb})${noteTxt}`, cl:"#8fb4ff"};
     return {code:"late", label:`🗓 édito en retard depuis l'onboarding (${dayLabel(onb)}, ${j} j) — 1er jamais envoyé${noteTxt}`, cl:"#ffcf7a"}; }
   const nextIn=15-j; // jours restants avant le prochain (cadence 15 j)
-  if(j<10) return {code:"ok", label:`🗓 édito à jour · dernier ${dayLabel(last)} · prochain dans ${nextIn} j (${done}/${nb})${noteTxt}`, cl:"#7ee2a3"};
-  if(j<15) return {code:"prevoir", label:`🗓 édito à prévoir · dernier ${dayLabel(last)} il y a ${j} j · prochain sous ${nextIn} j${noteTxt}`, cl:"#ffcf7a"};
-  return {code:"late", label:`🗓 édito en retard depuis le ${dayLabel(last)} (${j} j — dépasse 15 j)${noteTxt}`, cl:"var(--red)"};
+  const covA=dayLabel(addDaysISO(last,EDITO_COVER_DAYS)); // couverture automatique = dernier envoi + 14 j
+  if(j<10) return {code:"ok", label:`🗓 édito à jour · couvert jusqu'au ${covA} · prochain dans ${nextIn} j (${done}/${nb})${noteTxt}`, cl:"#7ee2a3"};
+  if(j<15) return {code:"prevoir", label:`🗓 édito à prévoir · couvert jusqu'au ${covA} · prochain sous ${nextIn} j${noteTxt}`, cl:"#ffcf7a"};
+  return {code:"late", label:`🗓 édito en retard · n'est plus couvert depuis le ${covA} (dernier envoi ${dayLabel(last)}, il y a ${j} j)${noteTxt}`, cl:"var(--red)"};
 }
 function editoExpected(c){ return onbDate(c)?0:-1; } // conservé pour compat (n'affiche plus de retard cumulé)
 function editoLate(c){ return editoStatus(c).code==="late" ? 1 : 0; }
@@ -2432,6 +2446,11 @@ async function quickEditoCover(id,val){ if(!fbReady())return; initFirebase(); co
   try{ await db.collection("clients").doc(id).update({edito_until:val||""}); c.edito_until=val||""; renderCoachingTab(); }catch(e){ alert("Erreur : "+e.message); } }
 async function applyCover(id){ const el=$("cov_"+id); const val=el&&el.value?el.value:""; if(!val){ alert("Choisis d'abord une date dans le calendrier, puis clique Valider."); return; } if(val<todayStr()){ if(!confirm("Cette date est déjà passée → le client restera en retard. Continuer quand même ?")) return; } await quickEditoCover(id,val); }
 async function clearCover(id){ await quickEditoCover(id,""); }
+// ⏸ Retard justifié : on note la raison → le client passe en « attente » (il sort des retards) jusqu'au prochain calendrier envoyé.
+async function setEditoWait(id,w){ if(!fbReady())return; initFirebase(); const c=CLIENTS.find(x=>x.id===id); if(!c)return;
+  try{ await db.collection("clients").doc(id).update({edito_wait:w}); c.edito_wait=w; renderCoachingTab(); }catch(e){ alert("Erreur : "+e.message); } }
+async function applyEditoWait(id){ const el=$("why_"+id); const r=el?String(el.value||"").trim():""; if(!r){ alert("Écris d'abord la raison du retard, puis clique « Mettre en attente »."); if(el) el.focus(); return; } await setEditoWait(id,{reason:r, since:todayStr()}); }
+async function clearEditoWait(id){ await setEditoWait(id,null); }
 function coachAlertsCard(cs){
   const nom=c=>escapeHtml(((c.nom||"")+" "+(c.prenom||"")).trim());
   const st=c=>coachCallStatus(c);
@@ -2449,6 +2468,12 @@ function coachAlertsCard(cs){
       <button type="button" class="btn ghost sm" style="width:auto;margin:0;padding:5px 11px;font-size:12px" onclick="applyCover('${c.id}')">✓ Valider</button>
       ${c.edito_until?`<button type="button" class="btn ghost sm" style="width:auto;margin:0;padding:5px 8px;font-size:12px" onclick="clearCover('${c.id}')">✕ retirer</button>`:''}
     </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <span class="sub2">⏸ Retard normal ? Raison</span>
+      <input type="text" id="why_${c.id}" value="${escapeHtml((c.edito_wait&&c.edito_wait.reason)||'')}" placeholder="ex : en vacances, lancement décalé, tournage prévu le…" style="flex:1;min-width:170px;padding:5px 8px;font-size:13px;margin:0">
+      <button type="button" class="btn ghost sm" style="width:auto;margin:0;padding:5px 11px;font-size:12px" onclick="applyEditoWait('${c.id}')">⏸ Mettre en attente</button>
+      ${(c.edito_wait&&c.edito_wait.reason)?`<button type="button" class="btn ghost sm" style="width:auto;margin:0;padding:5px 8px;font-size:12px" onclick="clearEditoWait('${c.id}')">✕ retirer l'attente</button>`:''}
+    </div>
   </div>`;
   const lateCalls=cs.filter(c=>st(c).code==="late").sort((a,b)=>(daysDiff(coachLastDate(b)||onbDate(b),todayStr())||999)-(daysDiff(coachLastDate(a)||onbDate(a),todayStr())||999));
   const relCalls=cs.filter(c=>st(c).code==="relance");
@@ -2462,10 +2487,10 @@ function coachAlertsCard(cs){
   let out="";
   // ---- Carte CALENDRIERS ÉDITO (avec « couvert jusqu'au ») ----
   if(lateEd.length || preEd.length || covEd.length || noDate.length){
-    out+=`<div class="card" style="border-color:rgba(255,180,71,.45);margin:0 0 12px"><h2 style="margin:0 0 2px">🗓 Calendriers éditoriaux</h2><p class="sub2" style="margin:0 0 4px">Règle : <b>15 reels / 15 jours</b>. Mets une date « couvert jusqu'au » (en 2026) → le client passe en attente.</p>`
+    out+=`<div class="card" style="border-color:rgba(255,180,71,.45);margin:0 0 12px"><h2 style="margin:0 0 2px">🗓 Calendriers éditoriaux</h2><p class="sub2" style="margin:0 0 4px">Règle : <b>15 reels / 15 jours</b>. « Couvert jusqu'au » se calcule tout seul (dernier envoi + ${EDITO_COVER_DAYS} j). Si un retard est normal, écris la <b>raison</b> → le client passe en attente.</p>`
       + sec("🔴 En retard","var(--red)",false, lateEd.map(c=>edRow(c,"var(--red)")))
       + sec("🟠 À prévoir","#ffcf7a",false, preEd.map(c=>edRow(c,"#ffcf7a")))
-      + sec("🕓 En attente — couvert","#8fb4ff",false, covEd.map(c=>edRow(c,"#8fb4ff")))
+      + sec("🕓 En attente — couvert ou retard justifié","#8fb4ff",false, covEd.map(c=>edRow(c,"#8fb4ff")))
       + sec("📅 Onboarding manquant","var(--muted)",false, noDate.map(c=>`<div class="kv" style="cursor:pointer" onclick="editClient('${c.id}')"><span class="k">${offerEmoji(c.programme)} ${nom(c)}</span><span class="v sub2">renseigne l'onboarding</span></div>`))
       + `</div>`;
   }
