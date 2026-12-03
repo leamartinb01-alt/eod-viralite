@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026 d</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026 e</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -3621,10 +3621,14 @@ function renderImmersive(){
       </div>
       <div style="margin-top:10px;font-weight:700">👥 ${(d.clients||[]).length} participant(s)</div>
       <div style="margin:6px 0">${chips}</div>
-      <input type="text" class="srch" id="immQ_${di}" autocomplete="off" placeholder="🔎 Chercher un client à ajouter (nom ou prénom)…" oninput="immSearch(${di},this.value)" onfocus="immSearch(${di},this.value)" style="margin-top:6px">
-      <div id="immRes_${di}" style="margin-top:6px"></div>
+      <details class="cdet" style="margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card2)" ${IMM_OPEN[d.id]?"open":""} ontoggle="IMM_OPEN['${d.id}']=this.open; if(this.open) immSearch(${di},(document.getElementById('immQ_${di}')||{}).value||'')">
+        <summary style="cursor:pointer;font-weight:700">＋ Ajouter des clients <span class="sub2" style="font-weight:500">— clique pour dérouler la liste, referme quand tu as fini</span></summary>
+        <input type="text" class="srch" id="immQ_${di}" autocomplete="off" value="${escapeHtml(IMM_Q[d.id]||'')}" placeholder="🔎 Rechercher dans la liste (nom ou prénom)…" oninput="IMM_Q['${d.id}']=this.value;immSearch(${di},this.value)" style="margin-top:8px">
+        <div id="immRes_${di}" style="margin-top:8px;max-height:320px;overflow:auto"></div>
+      </details>
       <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="delImmDay(${di})">🗑 Supprimer cette journée</button>
     </div>`; }).join("");
+  days.forEach((d,di)=>{ if(IMM_OPEN[d.id]) immSearch(di, IMM_Q[d.id]||""); });
 }
 async function saveImmersives(){ if(!fbReady())return; initFirebase();
   const m=$("immCfgMsg"); if(m){ m.className="msg"; m.style.display="block"; m.textContent="Enregistrement…"; }
@@ -3634,16 +3638,16 @@ function addImmDay(){ if(!Array.isArray(SETTINGS.immersives)) SETTINGS.immersive
 function delImmDay(i){ if(!confirm("Supprimer cette journée immersive ?")) return; SETTINGS.immersives.splice(i,1); renderImmersive(); saveImmersives(); }
 function immSetField(i,k,v){ if(SETTINGS.immersives[i]){ SETTINGS.immersives[i][k]=v; saveImmersives(); } }
 // 🔎 Recherche parmi TOUS les clients (actifs, terminés, sans coach…) → on trouve toujours la personne à ajouter à la journée.
+let IMM_OPEN={}, IMM_Q={}; // liste déroulée ou non + texte recherché, par journée (gardés quand on ajoute quelqu'un)
 function immSearch(i,q){ const box=$("immRes_"+i); if(!box) return; const d=(SETTINGS.immersives||[])[i]; if(!d){ box.innerHTML=""; return; }
   const words=noAcc(q||"").split(/\s+/).filter(Boolean); const already=d.clients||[];
-  let list=(CLIENTS||[]).filter(c=>!c.deleted && !already.includes(c.id));
+  let list=(CLIENTS||[]).filter(c=>!c.deleted && !already.includes(c.id)); const total=list.length;
   if(words.length) list=list.filter(c=>{ const t=noAcc((c.nom||"")+" "+(c.prenom||"")+" "+(c.mail||"")); return words.every(w=>t.indexOf(w)>=0); });
   list.sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||""),"fr"));
   if(!list.length){ box.innerHTML=`<div class="sub2" style="padding:4px 2px">Aucun client trouvé${words.length?" pour « "+escapeHtml(q)+" »":""}. Vérifie l'orthographe, ou crée sa fiche dans l'onglet Clients.</div>`; return; }
-  const max=words.length?30:8;
-  box.innerHTML=list.slice(0,max).map(c=>{ const st=String(c.statut||"").trim(); const off=st && !/^actif$/i.test(st);
-      return `<button type="button" class="chipb sm" style="margin:0 6px 6px 0" onclick="immAddClient(${i},'${c.id}')">＋ ${offerEmoji(c.programme)} ${escapeHtml(((c.nom||"")+" "+(c.prenom||"")).trim())}${off?` <span style="opacity:.6;font-weight:500">· ${escapeHtml(st)}</span>`:""}</button>`; }).join("")
-    + (list.length>max?`<div class="sub2" style="padding:2px">… ${list.length-max} autre(s) : tape le nom pour affiner.</div>`:""); }
+  box.innerHTML=`<div class="sub2" style="margin:0 0 4px">${words.length?list.length+" résultat(s) sur "+total:total+" clients — tous affichés"} · clique sur un nom pour l'ajouter</div>`
+    + list.map(c=>{ const st=String(c.statut||"").trim(); const off=st && !/^actif$/i.test(st);
+      return `<div class="kv" style="cursor:pointer;align-items:center;padding:9px 4px" onclick="immAddClient(${i},'${c.id}')"><span class="k">${offerEmoji(c.programme)} <b>${escapeHtml(((c.nom||"")+" "+(c.prenom||"")).trim())}</b>${off?` <span class="sub2">· ${escapeHtml(st)}</span>`:""}</span><span class="v" style="color:#7ee2a3;font-weight:800">＋ ajouter</span></div>`; }).join(""); }
 function immAddClient(i,id){ if(!id||!SETTINGS.immersives[i]) return; const arr=SETTINGS.immersives[i].clients||(SETTINGS.immersives[i].clients=[]); if(!arr.includes(id)) arr.push(id); renderImmersive(); saveImmersives(); }
 function immRemoveClient(i,id){ if(!SETTINGS.immersives[i]) return; SETTINGS.immersives[i].clients=(SETTINGS.immersives[i].clients||[]).filter(x=>x!==id); renderImmersive(); saveImmersives(); }
 
