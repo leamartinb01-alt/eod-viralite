@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026 c</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -531,6 +531,9 @@
   </header>
 
   <!-- MON EOD -->
+  <!-- ACCUEIL (admin) -->
+  <div id="view-home" class="wrap hide"><div id="homeBox"></div></div>
+
   <div id="view-form" class="wrap">
     <div id="cfgWarn" class="config-warn hide">⚠️ Backend non connecté.</div>
     <div class="card">
@@ -806,6 +809,7 @@
 
 <!-- NAV -->
 <div id="nav" class="nav hide">
+  <button id="nav-home" class="hide" onclick="show('home')"><span class="ic">🏠</span>Accueil</button>
   <button id="nav-form" class="active" onclick="show('form')"><span class="ic">✍️</span>Mon EOD</button>
   <button id="nav-team" onclick="show('team')"><span class="ic">👥</span>Équipe</button>
   <button id="nav-goals" class="hide" onclick="show('goals')"><span class="ic">🎯</span>Objectifs</button>
@@ -1217,7 +1221,7 @@ const ACCESS_TABS={
   coach:  ["form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
   hos:    ["form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
-  admin:  ["form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"], // Léa : tout (onglet Objectifs retiré)
+  admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"], // Léa : tout (onglet Objectifs retiré)
 };
 function isMontantsOnly(){ return ACCESS==="finance"; } // « Montants seuls » : seulement le tableau des encaissements (le HoS, lui, voit toute la Finance en lecture seule)
 // Compat anciens rôles : team→closer, client→hos (Anthony HoS), manager→hos.
@@ -1341,7 +1345,7 @@ function applyNavAccess(){
   document.body.classList.toggle("readonly", isViewer()); // bandeau + désactivation visuelle des champs
   document.body.classList.toggle("montants-only", isMontantsOnly()); // accès Montants : n'affiche que le tableau des encaissements
   // Chaque onglet de nav est visible seulement si le rôle y a droit.
-  ["form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
   initApp();
   show(accessTabs()[0]||"form"); // atterrit sur le 1er onglet autorisé du rôle
 }
@@ -2225,11 +2229,12 @@ function editoMonths(c){ const months=editoMonthsCount(c), n=months*2, em=c.edit
     <div class="edbox" data-id="${escapeHtml(c.id)}" style="margin-top:6px">${html}
       <div class="edcover" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
         <div class="edAuto" style="padding:10px 12px;border:1px solid rgba(143,196,255,.35);background:rgba(143,196,255,.08);border-radius:10px;font-weight:700">${edAutoText(editoLastDate(c))}</div>
-        <div class="payin" style="margin-top:8px">
-          <div><label>📦 Plus de stock que ça ? Forcer « couvert jusqu'au » (facultatif)</label><input type="date" class="edUntil" value="${escapeHtml(c.edito_until||'')}"></div>
+        <input type="hidden" class="edUntil" value="${escapeHtml(c.edito_until||'')}">
+        ${(c.edito_until && c.edito_until>(editoAutoCover(c)||""))?`<div class="sub2" style="margin-top:6px">ℹ️ Une date plus lointaine avait été mise à la main : couvert jusqu'au <b>${escapeHtml(dayLabel(c.edito_until))}</b>. <a href="#" style="color:inherit;text-decoration:underline" onclick="this.closest('.edbox').querySelector('.edUntil').value='';this.parentNode.textContent='Date manuelle retirée — clique Enregistrer.';return false">la retirer</a></div>`:""}
+        <div style="margin-top:8px">
           <div><label>📝 Note édito</label><input type="text" class="edNote" value="${escapeHtml(c.edito_note||'')}" placeholder="ex : en lancement, 10 réels en stock, commence sept…"></div>
         </div>
-        <div class="hint">La date « couvert jusqu'au » se calcule toute seule : <b>dernier envoi + ${EDITO_COVER_DAYS} jours</b>. Ne remplis la case de gauche que si le client a du contenu d'avance au-delà.</div>
+        <div class="hint">Rien à saisir : la date « couvert jusqu'au » se calcule toute seule (<b>dernier envoi + ${EDITO_COVER_DAYS} jours</b>). Coche « envoyé », mets la date d'envoi, enregistre.</div>
       </div>
       <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="saveEditoM('${c.id}')">💾 Enregistrer</button>
       <div class="edMsg msg"></div></div></details>`; }
@@ -3172,9 +3177,10 @@ function dgMineBlock(name){ const m=member(name); const pk=poleForMember(m); if(
 function show(v){
   // Accès par rôle : Finance ouverte au Head of Sales (lecture seule) ET à l'admin ; Comptes (Dubai) & Réglages = Léa seule. Tout est géré par canView (ACCESS_TABS).
   if(!canView(v)) v=accessTabs()[0]||"form"; // le rôle n'a pas droit à cet onglet → on le renvoie sur son 1er onglet autorisé
-  ["form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
-  ["form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
   const el=$("view-"+v); if(el){ el.style.animation="none"; void el.offsetWidth; el.style.animation="viewIn .3s ease"; }
+  if(v==="home") loadHome();
   if(v==="form"){ lockMemberSelect(); loadMyEods(); }
   if(v==="team"){ $("memberDetail").classList.add("hide"); $("teamList").classList.remove("hide"); loadTeam(); }
   if(v==="goals") loadGoals();
@@ -3638,6 +3644,59 @@ async function setAck(key,val,scope){ if(!fbReady()) return; initFirebase();
   if(val) ACKS[key]={at:todayStr()}; else delete ACKS[key];
   try{ await db.collection("setter_stats").doc("cfg_acks").set({isAckCfg:true, map:ACKS}); if(scope==="team") renderTeamDigest(); else if(scope==="clients") renderClients(); }
   catch(e){ alert("Erreur : "+e.message); } }
+/* ===================== 🏠 ACCUEIL (admin) : les warnings des coachs + ce qu'il y a à voir aujourd'hui ===================== */
+async function loadHome(){ const box=$("homeBox"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
+  if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
+  try{ const snap=await db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get(); EODS=snap.docs.map(d=>({id:d.id,...d.data()})); }catch(e){}
+  try{ const ss=await db.collection("setter_stats").get(); const W={}, A={}; let w=false,a=false; ss.docs.forEach(d=>{ const x=d.data(); if(x.isWarnCfg&&x.map){ Object.assign(W,x.map); w=true; } if(x.isAckCfg&&x.map){ Object.assign(A,x.map); a=true; } }); if(w) WARNS=W; if(a) ACKS=A; }catch(e){}
+  try{ const cs=await db.collection("clients").get(); CLIENTS=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){}
+  renderHome(); }
+async function homeWarn(key,status,note){ if(!fbReady())return; initFirebase(); WARNS[key]={status:status||"", note:String(note||"").trim()};
+  try{ await db.collection("setter_stats").doc("cfg_warns").set({isWarnCfg:true,map:WARNS},{merge:true}); renderHome(); }catch(e){ alert("Erreur : "+e.message); } }
+function renderHome(){ const box=$("homeBox"); if(!box) return; const esc=escapeHtml, t=todayStr();
+  const nomC=c=>esc(((c.nom||"")+" "+(c.prenom||"")).trim());
+  // 1) Warnings remontés par les coachs dans leur EOD (14 derniers jours), non résolus
+  const since=addDaysISO(t,-14); const all=[];
+  (EODS||[]).filter(x=>(x.report_date||"")>=since && x.payload && Array.isArray(x.payload.clientlog)).forEach(x=>x.payload.clientlog.forEach(a=>{ if(a&&a.warning){ const key=((a.id||a.name||"")+"|"+(x.report_date||"")).replace(/'/g,""); const st=WARNS[key]||{}; all.push({key,id:a.id,name:a.name,reason:a.warnReason,by:x.member,date:x.report_date,status:st.status||"",note:st.note||""}); } }));
+  const warns=all.filter(w=>w.status!=="resolu").sort((a,b)=>{ const pa=a.status?1:0, pb=b.status?1:0; if(pa!==pb) return pa-pb; return String(b.date).localeCompare(String(a.date)); });
+  const WOPTS=[["","— à traiter"],["attente","🕒 En attente"],["accord","🤝 Pas d'accord trouvé"],["resolu","✅ Résolu"]];
+  const wRow=w=>`<div style="border-top:1px solid var(--line2);padding:11px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b style="font-size:14.5px;${w.id?'cursor:pointer':''}" ${w.id?`onclick="show('clients');setTimeout(function(){editClient('${esc(w.id)}')},600)"`:''}>${esc(w.name||"?")}</b> <span class="sub2">· signalé par ${esc(w.by||"?")} · ${esc(dayLabel(w.date))}</span></span>${w.status?`<span class="gbadge" style="border-color:#8fb4ff;color:#8fb4ff">${w.status==="attente"?"🕒 en attente":"🤝 pas d'accord"}</span>`:`<span class="gbadge" style="border-color:var(--red);color:#ff9a90">à traiter</span>`}</div>
+      <div style="margin:4px 0 8px;font-size:13.5px">${esc(w.reason||"(pas de détail)")}</div>
+      <div class="payin"><div><select onchange="homeWarn('${w.key}',this.value,this.closest('.payin').querySelector('.hwn').value)">${WOPTS.map(o=>`<option value="${o[0]}" ${o[0]===w.status?'selected':''}>${o[1]}</option>`).join("")}</select></div><div><input class="hwn" type="text" placeholder="note (ex : vu avec lui…)" value="${esc(w.note)}" onchange="homeWarn('${w.key}',this.closest('.payin').querySelector('select').value,this.value)"></div></div></div>`;
+  // 2) EOD manquants : dernier jour ouvré + aujourd'hui
+  const expected=(m,d)=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?m.role==="closer":true); };
+  const missing=d=>teamActive().filter(m=>expected(m,d) && !(EODS||[]).some(x=>x.report_date===d && eqName(x.member,m.name)) && !ACKS["eod|"+m.name+"|"+d]).map(m=>m.name);
+  let yd=addDaysISO(t,-1); if(new Date(yd+"T12:00:00").getDay()===0) yd=addDaysISO(t,-2);
+  const missY=missing(yd), missT=missing(t);
+  // 3) Suivi clients
+  const suivi=(CLIENTS||[]).filter(isSuivi);
+  const lateEd=suivi.filter(c=>editoStatus(c).code==="late");
+  const waitEd=suivi.filter(c=>editoStatus(c).wait);
+  const lateAn=suivi.filter(c=>analyseDueCount(c)>analyseDone(c));
+  const impayes=(CLIENTS||[]).filter(c=>c.impaye);
+  const ups=suivi.filter(c=>!c.upsell).map(c=>({c,d:daysDiff(t,endDate(c))})).filter(o=>o.d!=null && o.d<=10).sort((a,b)=>a.d-b.d);
+  const tile=(n,lab,tab,col)=>`<div class="box clic" onclick="show('${tab}')" style="cursor:pointer"><div class="n" style="color:${n?col:'#7ee2a3'}">${n}</div><div class="l">${lab}</div></div>`;
+  const names=(arr,f,max)=>arr.slice(0,max||8).map(f).join(", ")+(arr.length>(max||8)?" … +"+(arr.length-(max||8)):"");
+  const line=(ic,title,n,detail,tab,col)=>`<div class="kv" style="align-items:flex-start;cursor:pointer;padding:11px 0" onclick="show('${tab}')"><span class="k"><b>${ic} ${title}</b>${detail?`<br><span class="sub2" style="font-size:12px">${detail}</span>`:""}</span><span class="v"><b style="color:${n?col:'#7ee2a3'};font-size:16px">${n||"✓"}</b></span></div>`;
+  const d0=new Date(); const hello=d0.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  box.innerHTML=`<div style="margin:6px 2px 12px"><div style="font-size:24px;font-weight:900;letter-spacing:-.02em">Bonjour Léa 👋</div><div class="sub2" style="text-transform:capitalize;margin:2px 0 0">${esc(hello)}</div></div>
+    <div class="stat">
+      ${tile(warns.filter(w=>!w.status).length,"⚠️ Warnings coachs à traiter","home","#ff9a90")}
+      ${tile(missY.length,"📝 EOD manquants ("+esc(dayLabel(yd))+")","team","#ffcf7a")}
+      ${tile(lateEd.length,"🗓 Calendriers en retard","coaching","#ff9a90")}
+      ${tile(impayes.length,"💸 Impayés suivis","unpaid","#ffcf7a")}
+    </div>
+    <div class="card" style="${warns.some(w=>!w.status)?'border-color:rgba(255,90,77,.5)':''}"><h2 style="margin:0 0 2px">⚠️ Warnings des coachs</h2><p class="sub2" style="margin:0 0 4px">Ce que les coachs ont signalé sur un élève dans leur EOD (14 derniers jours). Passe-le en « Résolu » quand c'est traité.</p>
+      ${warns.length?warns.map(wRow).join(""):'<div class="sub2" style="color:#7ee2a3;padding:10px 0">✅ Aucun warning en cours.</div>'}</div>
+    <div class="card"><h2 style="margin:0 0 4px">👀 À voir aujourd'hui</h2>
+      ${line("📝","EOD manquants — "+esc(dayLabel(yd)),missY.length,missY.length?esc(missY.join(", ")):"Tout le monde a envoyé.","team","#ffcf7a")}
+      ${line("⏳","Pas encore envoyé aujourd'hui",missT.length,missT.length?esc(missT.join(", ")):"","team","#9aa0b4")}
+      ${line("🗓","Calendriers éditoriaux en retard",lateEd.length,lateEd.length?names(lateEd,nomC):"",'coaching',"#ff9a90")}
+      ${waitEd.length?line("⏸","Calendriers en attente (retard justifié)",waitEd.length,names(waitEd,c=>nomC(c)+" — "+esc((c.edito_wait&&c.edito_wait.reason)||""),6),'coaching',"#8fb4ff"):""}
+      ${line("🔬","Analyses de quinzaine en retard",lateAn.length,lateAn.length?names(lateAn,nomC):"",'coaching',"#ffcf7a")}
+      ${line("⬆️","Upsells à préparer (fin de contrat dans 10 j ou dépassée)",ups.length,ups.length?names(ups,o=>nomC(o.c)+" ("+(o.d<0?"dépassé de "+(-o.d)+" j":"J-"+o.d)+")"):"",'coaching',"#ff8b47")}
+      ${line("💸","Impayés en cours de suivi",impayes.length,impayes.length?names(impayes,nomC):"",'unpaid',"#ffcf7a")}
+    </div>`; }
 async function loadTeam(){
   if(!fbReady()){ $("teamGrid").innerHTML=`<div class="empty">Backend non connecté.</div>`; return; }
   initFirebase();
