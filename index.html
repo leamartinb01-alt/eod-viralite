@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 c</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 d</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1728,7 +1728,7 @@ function peopleBlock(){ const names=[]; const add=n=>{ n=String(n||"").trim(); i
     const acc=lg?normAccess(lg.role):""; const poste=tm?(tm.title||tm.role):(pe?(pe.label||ROLE_LBL[pe.role]||""):(acc==="admin"?"Admin":acc==="hos"?"Head of Sales":acc==="finance"?"Montants seuls":""));
     let rem="pas de rému"; if(pe && payActiveMonth(pe,M)){ const er=effRate(pe,M); rem=isAppelPerson(pe)?("Optin "+frPct(appelPcts(pe).optin)+" · Autobook "+frPct(appelPcts(pe).auto)+(er.fixe?" + "+er.fixe+" € fixe":"")):((er.pct?er.pct+" %":"")+(er.pct&&er.fixe?" + ":"")+(er.fixe?er.fixe+" € fixe":"")+(!er.pct&&!er.fixe?"montant manuel":"")); if(pe.archived) rem+=" (dernier mois)"; }
     return `<div class="kv" style="align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span class="k"><b style="font-size:14.5px">${escapeHtml(n)}</b> <span class="sub2">· ${escapeHtml(poste||"—")}</span><br><span class="sub2" style="font-size:11.5px">${lg?"🔑 "+escapeHtml(lg.email||""):"🔑 pas d'identifiant"} · 💶 ${escapeHtml(rem)}</span></span>
-      <span class="v">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="askRemovePerson(this)">🚪 Sortir</button>`}</span></div>`; }).join("");
+      <span class="v" style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="editPerson(this)">✏️ Modifier</button><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="askRemovePerson(this)">🚪 Sortir</button>`}</span></div>`; }).join("");
   const outRows=outs.map(p=>{ const er=effRate(p,M); const rem=isAppelPerson(p)?("Optin "+frPct(appelPcts(p).optin)+" · Autobook "+frPct(appelPcts(p).auto)):((er.pct?er.pct+" %":"—")+" sur ses clients");
     return `<div class="kv" style="align-items:center;padding:9px 0;border-top:1px solid var(--line);opacity:.85"><span class="k"><b>${escapeHtml(p.name)}</b> <span class="sub2">· ${escapeHtml(p.label||ROLE_LBL[p.role]||"")}</span><br><span class="sub2" style="font-size:11.5px">🔁 récurrent : ${escapeHtml(rem)}</span></span><span class="v"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(p.name)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Arrêter le récurrent</button></span></div>`; }).join("");
   return `<div class="setblock"><h3>👥 Les personnes</h3>
@@ -1737,7 +1737,53 @@ function peopleBlock(){ const names=[]; const add=n=>{ n=String(n||"").trim(); i
     ${rows||'<div class="sub2">Personne pour l\'instant.</div>'}
     ${outRows?`<div style="font-weight:800;font-size:13px;margin:16px 0 2px">Sortis de l'équipe — commissions récurrentes gardées (${outs.length})</div>${outRows}`:""}
     <div id="ppMsg" class="msg" style="display:none;margin-top:8px"></div>
-    <div class="hint" style="margin-top:8px"><b>🚪 Sortir</b> = la personne quitte l'équipe (accès coupé, plus dans l'équipe ni les EOD). Tu choisis : <b>garder ses récurrents</b> (elle continue de toucher son % sur ses clients, sans fixe) ou <b>tout arrêter</b>. Dans les deux cas le mois en cours et tout le passé ne changent pas, et elle n'apparaît plus en Finance les mois où elle touche 0 €.</div></div>`; }
+    <div class="hint" style="margin-top:8px"><b>✏️ Modifier</b> = changer son poste / rôle, son e-mail ou son code (vider e-mail et code = lui retirer l'accès).<br><b>🚪 Sortir</b> = la personne quitte l'équipe (accès coupé, plus dans l'équipe ni les EOD). Tu choisis : <b>garder ses récurrents</b> (elle continue de toucher son % sur ses clients, sans fixe) ou <b>tout arrêter</b>. Dans les deux cas le mois en cours et tout le passé ne changent pas, et elle n'apparaît plus en Finance les mois où elle touche 0 €.</div></div>`; }
+/* ✏️ MODIFIER le rôle et l'accès d'une personne, au même endroit : son poste (donc son EOD et sa règle de rému), son e-mail et son code.
+   Vider e-mail + code = lui retirer l'accès à l'appli (elle reste dans l'équipe et la paie). Ses % et son fixe ne sont pas touchés. */
+function personPosteKey(name){ const lg=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,name)); const acc=lg?normAccess(lg.role):""; if(acc==="manager"||acc==="finance"||acc==="hos") return acc;
+  const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,name)&&!m.archived); const pe=(SETTINGS.payList||[]).map(normPay).find(p=>p&&p.name&&eqName(p.name,name)&&!p.hidden); const role=(tm&&tm.role)||(pe&&pe.role)||"";
+  if(role==="closer") return "closer"; if(role==="coach") return "coach"; if(role==="setter"){ const ch=tm?memberChannel(tm):(chMatch(pe&&pe.label,"appel")?"appel":chMatch(pe&&pe.label,"linkedin")?"linkedin":"insta"); return ch==="appel"?"setter_appel":ch==="linkedin"?"setter_link":"setter_insta"; } return ""; }
+function editPerson(btn){ const n=btn.getAttribute("data-n"); const row=btn.closest(".kv"); if(!row) return; const old=row.parentNode.querySelector(".ppEdit"); if(old) old.remove();
+  const lg=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,n))||{}; const cur=personPosteKey(n);
+  row.insertAdjacentHTML("afterend",`<div class="ppEdit" data-n="${escapeHtml(n)}" style="border:1px solid rgba(143,196,255,.4);background:rgba(143,196,255,.06);border-radius:12px;padding:12px 14px;margin:2px 0 10px">
+    <div style="font-weight:800;margin-bottom:6px">✏️ ${escapeHtml(n)} — rôle et accès</div>
+    <div class="payin">
+      <div><label>Poste / rôle</label><select class="peP">${cur?"":'<option value="">— inchangé —</option>'}${Object.keys(NP_POSTES).map(k=>`<option value="${k}" ${k===cur?"selected":""}>${NP_POSTES[k].l}</option>`).join("")}</select></div>
+      <div><label>E-mail de connexion</label><input class="peE" type="email" value="${escapeHtml(lg.email||"")}" placeholder="vide = pas d'accès"></div>
+      <div><label>Code perso</label><input class="peC" type="text" value="${escapeHtml(lg.code||"")}" placeholder="vide = pas d'accès"></div>
+    </div>
+    <div class="hint" style="margin-top:6px">Le poste décide de ce que la personne voit et de son EOD. Vider l'e-mail et le code lui retire l'accès à l'appli. Ses % et son fixe ne changent pas ici.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" style="width:auto;margin:0" onclick="savePersonEdit(this)">Enregistrer</button><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="this.closest('.ppEdit').remove()">Annuler</button></div>
+    <div class="peMsg msg" style="display:none;margin-top:8px"></div></div>`); }
+async function savePersonEdit(btn){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } const box=btn.closest(".ppEdit"); if(!box) return; const name=box.getAttribute("data-n");
+  const key=box.querySelector(".peP").value, P=NP_POSTES[key]||null; const email=String(box.querySelector(".peE").value||"").trim().toLowerCase(), code=String(box.querySelector(".peC").value||"").trim();
+  const say=(c,t)=>{ const m=box.querySelector(".peMsg"); m.className="peMsg msg "+c; m.style.display="block"; m.textContent=t; };
+  if((email&&!code)||(!email&&code)){ say("err","Pour un accès il faut l'e-mail ET le code (ou laisse les deux vides pour retirer l'accès)."); return; }
+  if(P && !P.role && !email){ say("err","Ce rôle est uniquement un accès à l'appli : il faut un e-mail et un code."); return; }
+  if(!fbReady()){ say("err","Backend non connecté."); return; } initFirebase(); say("","Enregistrement…");
+  try{
+    const ref=db.collection("setter_stats").doc(SETTINGS_DOC); const snap=await ref.get(); const x=snap.exists?snap.data():{};
+    let logins=(Array.isArray(x.logins)?x.logins:(SETTINGS.logins||[])).slice(); const li=logins.findIndex(l=>l&&l.name&&eqName(l.name,name));
+    if(email && logins.some((l,i)=>i!==li&&l&&String(l.email||"").trim().toLowerCase()===email)){ say("err","Cet e-mail est déjà utilisé par quelqu'un d'autre."); return; }
+    const prevAcc=li>=0?logins[li].role:"";
+    if(email){ const acc=P?P.access:(prevAcc||"setter"); if(li>=0) logins[li]=Object.assign({},logins[li],{email,code,role:acc}); else logins.push({name,email,code,role:acc}); }
+    else if(li>=0) logins.splice(li,1);
+    const upd={isSettings:true, logins}; let teamChanged=false;
+    if(P){ await loadTeamCfg(); const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,name));
+      if(P.role){ // poste avec EOD : équipe + paie + listes des fiches clients
+        if(tm){ if(tm.role!==P.role||tm.title!==P.title||tm.archived){ tm.role=P.role; tm.title=P.title; tm.archived=false; delete tm.hidden; teamChanged=true; } } else { CONFIG.TEAM.push({name,title:P.title,role:P.role}); teamChanged=true; }
+        const pl=((Array.isArray(x.payList)&&x.payList.length)?x.payList:(SETTINGS.payList||[])).map(p=>Object.assign({},p)); const pe=pl.find(p=>p&&p.name&&eqName(p.name,name)&&!p.hidden);
+        if(pe){ if((normPay(pe)||{}).role!==P.role||pe.label!==P.title){ pe.role=P.role; pe.label=P.title; upd.payList=pl; } }
+        else { pl.push({name,label:P.title,role:P.role,pct:P.pct,fixe:0,prime:!!P.prime,archived:false,archivedFrom:"",from:monthStr()}); upd.payList=pl; }
+        const lk=roleListKey(P.role); ["setters","closers","coachs"].forEach(k=>{ const cur=(Array.isArray(x[k])?x[k]:(SETTINGS[k]||[])).slice(); const has=cur.some(n=>eqName(n,name));
+          if(k===lk && !has){ cur.push(name); upd[k]=cur; } else if(k!==lk && k!=="coachs" && has){ upd[k]=cur.filter(n=>!eqName(n,name)); } }); }
+      else if(tm && !tm.archived){ tm.archived=true; tm.hidden=true; teamChanged=true; } // rôle « accès seul » (manager, montants) : plus d'EOD à remplir
+    }
+    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; if(upd.payList) SETTINGS.payList=upd.payList; ["setters","closers","coachs"].forEach(k=>{ if(upd[k]) SETTINGS[k]=upd[k]; });
+    if(teamChanged) await saveTeamCfg();
+    renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
+    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" mis·e à jour"+(P?" : "+P.l:"")+(email?" · accès actif":" · sans accès à l'appli")+"."; }
+  }catch(e){ say("err","Erreur : "+e.message); } }
 // 2 façons de sortir quelqu'un : en gardant ses commissions récurrentes (il continue de toucher son % sur ses clients, sans fixe), ou en arrêtant tout.
 function askRemovePerson(btn){ const n=btn.getAttribute("data-n"); const cell=btn.parentNode; if(!cell) return;
   cell.innerHTML=`<span style="display:inline-flex;flex-direction:column;gap:6px;align-items:stretch"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),true)">🔁 Sortir, garder ses récurrents</button><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap;border-color:rgba(255,90,77,.45);color:#ff9a90" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Sortir, tout arrêter</button><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="renderSettings()">Annuler</button></span>`; }
