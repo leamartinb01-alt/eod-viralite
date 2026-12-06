@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 03/12/2026 e</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1087,6 +1087,7 @@ function callResOf(out,sub){ if(out==="sale") return "Closé"; if(out==="nosale"
 function callPick(btn, cls, v){ const row=btn.closest('.callRow'); const sel=row.querySelector('.'+cls); if(!sel) return; sel.value=v; callSubRender(row); }
 function callSubRender(row, d){ const box=row.querySelector('.cSub'); if(!box) return; const out=row.querySelector('.cO').value;
   row.querySelectorAll('.cOChips .chipb').forEach(b=>b.classList.toggle('on', b.getAttribute('data-v')===out));
+
   const cur={ sub:(row.querySelector('.cSubSel')||{}).value, detail:(row.querySelector('.cDet')||{}).value, date:(row.querySelector('.cDate')||{}).value, why:[...row.querySelectorAll('.cWhy:checked')].map(e=>e.value) };
   d=d||{}; const why=Array.isArray(d.why)?d.why:cur.why; const sub=d.sub!=null?d.sub:(cur.sub||""), detail=d.detail!=null?d.detail:(cur.detail||""), date=d.date!=null?d.date:(cur.date||"");
   const det=ph=>`<input class="cDet" type="text" placeholder="${ph}" value="${escapeHtml(detail)}" style="flex:2;min-width:170px;margin:0">`;
@@ -1105,7 +1106,10 @@ function callSubRender(row, d){ const box=row.querySelector('.cSub'); if(!box) r
       + (v==="r2"?`<div class="hint" style="flex-basis:100%;margin:0">Pas de deadline : le prochain RDV est posé dans ton calendrier de follow-ups.</div>`:(v?`<div class="hint" style="flex-basis:100%;margin:0">La deadline s'affichera en haut, dans tes follow-ups.</div>`:"")); }
   else if(out==="r1"){ h=row2(dt("📅 Nouveau RDV (si déjà calé)")+det("Note (optionnel)")); }
   else if(out==="noshow"){ const v=sub==="resched"?"resched":""; h=pick([["","👻 No-show sec"],["resched","🔁 No-show mais reschedule"]],v,"noshow")+(v?row2(dt("📅 Nouveau RDV")):""); }
-  box.innerHTML=h; box.style.display=h?"flex":"none"; }
+  box.innerHTML=h; box.style.display=h?"flex":"none";
+  // 💰 Budget : seulement quand on a l'info → No sale (pas réussi à closer) ou Follow-up logistique (on sait ce qu'il a sur son compte). Jamais sur un no-show.
+  { const cb=row.querySelector('.cB'); if(cb){ const sv=(row.querySelector('.cSubSel')||{}).value||""; const on=callBudgetOn(out,sv); cb.style.display=on?"":"none"; cb.placeholder=(out==="nosale")?"💰 Budget € (obligatoire)":"💰 Budget € (si connu)"; } } }
+function callBudgetOn(out,sub){ return out==="nosale" || (out==="fu" && sub==="logistique"); }
 function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensureProspectDL(); const out=callOutOf(d);
   const outs=CALL_OUT.slice(); if(out.indexOf("old:")===0) outs.push([out,"(ancien) "+out.slice(4)]);
   box.insertAdjacentHTML("beforeend",
@@ -1124,10 +1128,10 @@ function addCallRow(d){ d=d||{}; const box=$("callRows"); if(!box) return; ensur
   callSubRender(box.lastElementChild, {sub:d.sub||(d.res==="Non qualifié"?"nq":""), detail:d.detail||"", date:d.date||"", why:Array.isArray(d.why)?d.why:[]}); }
 function gatherCalls(){ return [...document.querySelectorAll("#callRows .callRow")].map(r=>{ const out=r.querySelector('.cO').value; const g=c=>{ const e=r.querySelector(c); return e?String(e.value||"").trim():""; };
     const o={ p:r.querySelector('.cP').value.trim(), src:r.querySelector('.cS').value, res:callResOf(out,g('.cSubSel')) };
-    if(out && out.indexOf("old:")!==0){ o.out=out; o.sub=(out==="nosale"&&!g('.cSubSel'))?"ni":g('.cSubSel'); o.detail=g('.cDet'); o.date=g('.cDate'); o.budget=g('.cB').replace(/[^0-9.,]/g,"").replace(",","."); if(out==="nosale"&&o.sub==="nq") o.why=[...r.querySelectorAll('.cWhy:checked')].map(e=>e.value); }
+    if(out && out.indexOf("old:")!==0){ o.out=out; o.sub=(out==="nosale"&&!g('.cSubSel'))?"ni":g('.cSubSel'); o.detail=g('.cDet'); o.date=g('.cDate'); if(callBudgetOn(out,o.sub)) o.budget=g('.cB').replace(/[^0-9.,]/g,"").replace(",","."); if(out==="nosale"&&o.sub==="nq") o.why=[...r.querySelectorAll('.cWhy:checked')].map(e=>e.value); }
     return o; }).filter(x=>x.p||x.res); }
 function callLabel(c){ if(!c) return ""; let d=""; if(c.date){ try{ d=new Date(c.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}); }catch(e){ d=c.date; } } const det=c.detail?" : "+c.detail:"";
-  const bud=(c.budget!=null&&c.budget!=="")?" · budget "+(Number(c.budget)||0).toLocaleString("fr-FR")+" €":"";
+  const bud=(c.budget!=null&&c.budget!==""&&callBudgetOn(c.out,c.sub))?" · budget "+(Number(c.budget)||0).toLocaleString("fr-FR")+" €":"";
   if(bud) return callLabel(Object.assign({},c,{budget:""}))+bud;
   switch(c.out){
     case "sale": return "Sale ✅";
@@ -1139,7 +1143,7 @@ function callLabel(c){ if(!c) return ""; let d=""; if(c.date){ try{ d=new Date(c
 function validateCalls(calls){ for(const c of (calls||[])){ const who=c.p||"";
     if(!who) return "Mets le nom et prénom du prospect sur chaque appel.";
     if(!c.res) return "Choisis le résultat de l'appel de "+who+".";
-    if((c.out==="sale"||c.out==="nosale"||c.out==="fu") && (c.budget==null||c.budget==="")) return "Mets le budget de "+who+" (en €, 0 si aucun).";
+    if(c.out==="nosale" && (c.budget==null||c.budget==="")) return "Mets le budget de "+who+" (en €, 0 si aucun) : c'est un no sale.";
     if(c.out==="nosale" && c.sub==="nq" && !(c.why&&c.why.length)) return "Coche la raison du « non qualifié » pour "+who+".";
     if(c.out==="nosale" && c.sub==="nq" && c.why.indexOf("Autre")>=0 && c.why.length===1 && !c.detail) return "Tu as coché « Autre » pour "+who+" : précise la raison.";
     if(c.out==="nosale" && c.sub!=="nq" && !c.detail) return "Précise pourquoi "+who+" n'est pas intéressé (détail).";
@@ -1164,7 +1168,7 @@ async function syncCallFollowups(name, calls, rdate){ if(!fbReady() || !Array.is
 function addBookRow(d){ d=d||{}; const box=$("bookRows"); if(!box) return; ensureProspectDL();
   let srcOpts=leadSourceList(currentSetterChannel()); if(d.src&&!srcOpts.includes(d.src)) srcOpts=[d.src].concat(srcOpts); const optHtml=['<option value="">— source —</option>'].concat(srcOpts.map(o=>`<option ${o===d.src?'selected':''}>${escapeHtml(o)}</option>`)).join("");
   const isAppel=currentSetterChannel()==="appel";
-  const kindHtml=isAppel?`<select class="bkK" style="flex:1" title="Provenance (pour la REM : Optin 5% · Autobook 1,5%)"><option value="">— optin/autobook —</option><option ${d.kind==="Optin"?'selected':''}>Optin</option><option ${d.kind==="Autobook"?'selected':''}>Autobook</option></select>`:"";
+  const kindHtml=isAppel?`<select class="bkK" style="flex:1" title="Provenance (pour la REM : Optin 5% · Autobook 1,5%)"><option value="">— provenance —</option>${["Optin","Autobook","Liste appel passé","Setting écrit"].concat((d.kind&&["Optin","Autobook","Liste appel passé","Setting écrit"].indexOf(d.kind)<0)?[d.kind]:[]).map(k=>`<option ${d.kind===k?'selected':''}>${k}</option>`).join("")}</select>`:"";
   box.insertAdjacentHTML("beforeend",
   `<div class="drow bookRow">
     <input class="bkN" type="text" autocomplete="off" placeholder="Nom du RDV pris" value="${escapeHtml(d.name||'')}" style="flex:1.3">
