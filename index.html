@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 b</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 c</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1227,7 +1227,7 @@ const ACCESS_TABS={
   closer: ["form","clients"],                                                 // EOD + Clients (Impayés & Immersive retirés — pas besoin)
   coach:  ["form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
   hos:    ["form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
-  manager:["analytics"], // Manager setting / sales : UNIQUEMENT l'Analytics (taux setters & closers + leurs EOD), lecture seule, aucun montant
+  manager:["analytics"], // Manager du pôle setting : UNIQUEMENT ses setters (taux + leurs EOD + son récap), lecture seule. Rien sur les closers, les clients ni l'argent.
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
   admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"], // Léa : tout (onglet Objectifs retiré)
 };
@@ -1612,7 +1612,7 @@ function chkRow(it){ it=it||{key:"",label:""}; return `<div class="drow chkrow" 
     <button type="button" class="xrow" onclick="this.closest('.chkrow').remove()">✕</button>
   </div>`; }
 function addChk(){ const box=$("checkBox"); if(box){ box.insertAdjacentHTML("beforeend", chkRow({})); const i=box.lastElementChild.querySelector(".chkLabel"); if(i) i.focus(); } }
-function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["manager","Manager setting / sales — Analytics + EOD setters & closers UNIQUEMENT (lecture seule)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["manager","Manager pôle setting — voit UNIQUEMENT les EOD et les taux de ses setters (lecture seule)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
   // Pour un setter : on affiche son vrai canal (lu dans l'équipe) → Insta / LinkedIn / Appel
   let curSel=curRole; if(curRole==="setter"){ const _tm=(it.name?(CONFIG.TEAM||[]).find(m=>eqName(m.name,it.name)):null); const _ch=_tm?memberChannel(_tm):"insta"; if(_ch==="linkedin"||_ch==="appel") curSel="setter:"+_ch; }
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
@@ -1646,7 +1646,7 @@ const NP_POSTES={
   closer:      {l:"Closer",          access:"closer", role:"closer", title:"Closer",          pct:10, prime:true},
   coach:       {l:"Coach",           access:"coach",  role:"coach",  title:"Coach",           pct:0,  prime:false},
   hos:         {l:"Head of Sales (lecture seule + EOD closer)", access:"hos", role:"closer", title:"Closer", pct:10, prime:true},
-  manager:     {l:"Manager setting / sales (Analytics + EOD setters & closers seulement)", access:"manager", role:"", title:"", pct:0, prime:false},
+  manager:     {l:"Manager pôle setting (voit seulement les EOD et taux de ses setters)", access:"manager", role:"", title:"", pct:0, prime:false},
   finance:     {l:"Montants seuls (consultation — pas d'EOD, pas de paie)", access:"finance", role:"", title:"", pct:0, prime:false},
 };
 function npPosteChange(){ const P=NP_POSTES[$("npPoste").value]||{}; if($("npPct")) $("npPct").value=P.pct?P.pct:""; if($("npPrime")) $("npPrime").checked=!!P.prime;
@@ -3209,7 +3209,10 @@ async function loadAnalytics(){ const box=$("analyticsBox"); if(!box) return;
     try{ if(!EODS||!EODS.length){ const s=await db.collection("eod_reports").orderBy("created_at","desc").limit(3000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); } }catch(e){}
     try{ if(!CLIENTS||!CLIENTS.length){ const s=await db.collection("clients").get(); CLIENTS=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); } }catch(e){}
   }
-  fillAnMonths(); renderAnalytics();
+  fillAnMonths();
+  if(ACCESS==="manager" && !loadAnalytics._init){ loadAnalytics._init=true; const md=$("anMode"); if(md){ md.value="day"; $("anMonth").classList.add("hide"); const dt=$("anDate"); dt.classList.remove("hide"); dt.value=todayStr(); }
+    const v=$("view-analytics"); if(v){ const h=v.querySelector("h2"); if(h) h.textContent="📲 Pôle setting — mes setters"; const hi=v.querySelector(".hint"); if(hi) hi.textContent="Les chiffres et les EOD de tes setters (appel + écrit) : opening rate, setting rate, RDV pris. Choisis jour, semaine ou mois."; } }
+  renderAnalytics();
 }
 // Période choisie dans l'Analytics : mois (par défaut), semaine (lundi → dimanche) ou jour.
 function anModeChange(){ const mode=$("anMode").value; $("anMonth").classList.toggle("hide", mode!=="month"); const d=$("anDate"); d.classList.toggle("hide", mode==="month"); if(!d.value) d.value=todayStr(); renderAnalytics(); }
@@ -3240,12 +3243,32 @@ function anSetterBlock(eods){ const P=(x,k)=>Number(x.payload&&x.payload[k])||0;
       <div class="hint" style="margin:0 0 8px">Autobook + Optin additionnés. <b>Taux de réponse</b> = réponses ÷ appelés · <b>Taux de confirmation</b> = calls confirmés ÷ appelés.</div>
       <div class="dgscroll"><table class="dgtab"><thead><tr><th>Setter</th><th class="r">EOD</th><th class="r">Appelés</th><th class="r">Réponses</th><th class="r">Taux de réponse</th><th class="r">Confirmés</th><th class="r">Taux de confirmation</th><th class="r">Disqualifiés</th><th class="r">Calls book</th></tr></thead><tbody>${appel.map(r=>aRow(r)).join("")}${appel.length>1?aRow(tA,true):""}</tbody></table></div></div>`:""}`; }
 /* 📋 Les EOD de la période (setters & closers), jour par jour, avec tout le détail rempli. */
-function anEodBlock(eods){ const list=(eods||[]).filter(x=>x.role==="setter"||x.role==="closer").sort((a,b)=>String(b.report_date||"").localeCompare(String(a.report_date||""))||String(a.member||"").localeCompare(String(b.member||"")));
-  if(!list.length) return `<div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">📋 Les EOD de la période</h2><div class="sub2">Aucun EOD de setter ou de closer sur cette période.</div></div>`;
+function anEodBlock(eods, settersOnly){ const list=(eods||[]).filter(x=>x.role==="setter"||(!settersOnly&&x.role==="closer")).sort((a,b)=>String(b.report_date||"").localeCompare(String(a.report_date||""))||String(a.member||"").localeCompare(String(b.member||"")));
+  if(!list.length) return `<div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">📋 Les EOD de la période</h2><div class="sub2">Aucun EOD ${settersOnly?"de setter":"de setter ou de closer"} sur cette période.</div></div>`;
   let cur="", html=""; list.slice(0,300).forEach(x=>{ if(x.report_date!==cur){ cur=x.report_date; html+=`<div style="font-weight:800;margin:12px 0 4px;text-transform:capitalize">${escapeHtml(dayLabel(cur))}</div>`; }
     const parts=eodSummaryList(x.role?x:Object.assign({},x,{role:(member(x.member)||{}).role||""})); const mo=(x.payload&&x.payload.mood)?String(x.payload.mood).trim().split(" ")[0]:"";
     html+=`<details class="cdet" style="margin:5px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card2)"><summary style="cursor:pointer;font-weight:700;font-size:13px">${escapeHtml(x.member||"?")} ${mo} <span class="sub2" style="font-weight:400">· ${x.role==="closer"?"closer":"setter"}</span></summary><div style="margin-top:6px">${parts.length?parts.map(p=>`<div style="padding:3px 0;font-size:12.5px;line-height:1.5;border-top:1px dashed var(--line)">${p}</div>`).join(""):'<div class="sub2">EOD vide.</div>'}</div></details>`; });
-  return `<details class="card foldcard" style="margin-top:12px"><summary><span>📋 Les EOD de la période — setters & closers (${list.length})</span><span class="chev">▸</span></summary><div style="margin-top:6px">${html}</div></details>`; }
+  return `<details class="card foldcard" style="margin-top:12px" ${settersOnly?"open":""}><summary><span>📋 Les EOD de la période — ${settersOnly?"mes setters":"setters & closers"} (${list.length})</span><span class="chev">▸</span></summary><div style="margin-top:6px">${html}</div></details>`; }
+/* 📝 EOD du manager : le récap du pôle setting, construit tout seul à partir des EOD de ses setters (écrit + appel). À copier-coller. */
+function anPoleRecap(R, eods){ const P=(x,k)=>Number(x.payload&&x.payload[k])||0; const pc=(a,b)=>b?Math.round(a/b*100)+" %":"—";
+  const st=(eods||[]).filter(x=>x.role==="setter"); if(!st.length) return "";
+  const isAp=x=>["ab_called","opt_called","ab_rep","opt_rep"].some(k=>x.payload&&x.payload[k]!=null&&x.payload[k]!=="") || memberChannel(member(x.member)||{})==="appel";
+  const by=(list,keys,get)=>{ const o={}; list.forEach(x=>{ const r=o[x.member]||(o[x.member]={n:x.member}); keys.forEach(k=>r[k]=(r[k]||0)+get(x,k)); }); return Object.values(o).sort((a,b)=>String(a.n).localeCompare(String(b.n))); };
+  const E=by(st.filter(x=>!isAp(x)),["conv","rep","rel","act","prop","rdv"],(x,k)=>k==="conv"?P(x,"contacted"):k==="rep"?P(x,"replies"):k==="rel"?P(x,"relances"):k==="act"?P(x,"conv_active"):k==="prop"?P(x,"propositions"):(P(x,"calls_booked")||bookedArr(x).length));
+  const A=by(st.filter(isAp),["called","rep","conf","disq","book"],(x,k)=>k==="called"?P(x,"ab_called")+P(x,"opt_called"):k==="rep"?P(x,"ab_rep")+P(x,"opt_rep"):k==="conf"?P(x,"ab_confirmed")+P(x,"opt_confirmed"):k==="disq"?P(x,"ab_disqual")+P(x,"opt_disqual"):(P(x,"calls_booked")||bookedArr(x).length));
+  const names=[]; st.forEach(x=>bookedArr(x).forEach(b=>{ if(b&&b.name) names.push(b.name+(b.kind?" ("+b.kind+")":(b.src?" ["+b.src+"]":""))); }));
+  const deb=st.filter(x=>x.payload&&String(x.payload.debrief||"").trim()).map(x=>"- "+x.member+" ("+dayLabel(x.report_date)+") : "+String(x.payload.debrief).trim());
+  let t="📊 EOD Pôle setting — "+R.label;
+  if(E.length){ const T=k=>E.reduce((s,r)=>s+(r[k]||0),0); t+="\n\n1) SETTING ÉCRIT (Insta / LinkedIn)";
+    E.forEach(r=>{ t+="\n- "+r.n+" : "+r.conv+" nouvelles conv · "+r.rep+" réponses (opening "+pc(r.rep,r.conv)+") · "+r.rel+" relances · "+r.act+" conv actives · "+r.prop+" propals · "+r.rdv+" RDV (setting "+pc(r.rdv,r.conv)+")"; });
+    if(E.length>1) t+="\nTotal : "+T("conv")+" nouvelles conv · "+T("rep")+" réponses (opening "+pc(T("rep"),T("conv"))+") · "+T("rdv")+" RDV (setting "+pc(T("rdv"),T("conv"))+")"; }
+  if(A.length){ t+="\n\n"+(E.length?"2":"1")+") SETTING APPEL";
+    A.forEach(r=>{ t+="\n- "+r.n+" : "+r.called+" appelés · "+r.rep+" réponses ("+pc(r.rep,r.called)+") · "+r.conf+" confirmés ("+pc(r.conf,r.called)+") · "+r.disq+" disqualifiés · "+r.book+" calls book"; }); }
+  if(names.length) t+="\n\nRDV pris : "+names.join(", ");
+  if(deb.length) t+="\n\nDébriefs :\n"+deb.join("\n");
+  return `<div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">📝 Mon EOD de manager — récap du pôle setting</h2><div class="hint" style="margin:0 0 8px">Construit tout seul à partir des EOD de tes setters sur la période affichée. Mets-toi « Par jour » pour ton EOD du soir, puis copie.</div>
+    <textarea id="poleRecap" readonly rows="${Math.min(20,(t.match(/\n/g)||[]).length+2)}" style="width:100%;font-family:monospace;font-size:12.5px;white-space:pre-wrap">${escapeHtml(t)}</textarea>
+    <button type="button" class="btn ghost sm" style="width:auto;margin-top:8px" onclick="(function(b){var x=document.getElementById('poleRecap');var ok=function(){b.textContent='✅ Copié';};try{navigator.clipboard.writeText(x.value).then(ok).catch(function(){x.focus();x.select();});}catch(e){x.focus();x.select();}})(this)">📋 Copier mon EOD</button></div>`; }
 function fillAnMonths(){ const sel=$("anMonth"); if(!sel) return; const cur=sel.value||monthStr(); const set=new Set([monthStr()]);
   (EODS||[]).forEach(e=>{ const m=(e.report_date||"").slice(0,7); if(m) set.add(m); });
   (CLIENTS||[]).forEach(c=>{ const m=closeMonth(c); if(m) set.add(m); });
@@ -3256,6 +3279,8 @@ async function saveCaObjectif(){ const el=$("anObjInput"); if(!el) return; const
 function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   const R=anRange(), M=R.M, isMonth=(R.mode==="month"), money=(isAdmin()&&isMonth); // les montants (CA, objectif) = admin seulement, et au mois
   const monthEods=(EODS||[]).filter(x=>{ const d=x.report_date||""; return d>=R.from && d<=R.to; });
+  // 👤 Manager du pôle setting : il ne voit QUE ses setters (appel + écrit) — chiffres, taux, et leurs EOD. Rien sur les closers, les ventes ni l'argent.
+  if(ACCESS==="manager"){ box.innerHTML=`<div class="sub2" style="margin:0 2px 2px;font-weight:700">Période : ${escapeHtml(R.label)}</div>`+anSetterBlock(monthEods)+anPoleRecap(R,monthEods)+anEodBlock(monthEods,true); return; }
   // Prospects des closers : 1 fois chacun (pas de doublon), avec leur dernier statut connu → même règle que le « closing du mois » des closers.
   const pistes=prospectStatuses(monthEods.filter(x=>x.role==="closer")); const G=netOf(pistes);
   const leads=G.n, shows=G.shows, noshows=G.noshow, showPct=G.pres||0;
