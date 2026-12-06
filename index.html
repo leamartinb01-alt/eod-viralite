@@ -506,7 +506,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 b</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -564,10 +564,14 @@
   <div id="view-analytics" class="wrap hide">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h2 style="margin:0">📊 Analytics closing</h2>
-        <select id="anMonth" style="width:auto;min-width:150px" onchange="renderAnalytics()"></select>
+        <h2 style="margin:0">📊 Analytics</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="anMode" style="width:auto" onchange="anModeChange()"><option value="month">Par mois</option><option value="week">Par semaine</option><option value="day">Par jour</option></select>
+          <select id="anMonth" style="width:auto;min-width:150px" onchange="renderAnalytics()"></select>
+          <input id="anDate" type="date" class="hide" style="width:auto" onchange="renderAnalytics()">
+        </div>
       </div>
-      <div class="hint" style="margin-top:4px">Calculé depuis les calls remontés par les closers (présence, clôture, sources) et les ventes du mois.</div>
+      <div class="hint" style="margin-top:4px">Calculé depuis les EOD : appels des closers (présence, closing, sources) et chiffres des setters (opening rate, setting rate). Choisis la période : mois, semaine ou jour.</div>
     </div>
     <div id="analyticsBox" style="margin-top:12px"></div>
   </div>
@@ -896,12 +900,11 @@ const FORMS = {
   ],
   // Setter DM / setting écrit (Insta / LinkedIn).
   setter:[
-    { key:"new_followers",label:"👥 New followers",       type:"number" },
-    { key:"qualif",       label:"✅ Qualif",              type:"number" },
-    { key:"contacted",    label:"📤 Contacté",            type:"number" },
-    { key:"conv_active",  label:"💬 Conv activ",          type:"number" },
-    { key:"relances",     label:"🔁 Relances",            type:"number" },
-    { key:"propositions", label:"📞 Proposition call",    type:"number" },
+    { key:"contacted",    label:"💬 Nouvelles conv",       type:"number" },
+    { key:"relances",     label:"🔁 Relances",             type:"number" },
+    { key:"replies",      label:"↩️ Réponses",             type:"number" },
+    { key:"conv_active",  label:"🗨️ Conv actives",         type:"number" },
+    { key:"propositions", label:"📞 Propal de call",       type:"number" },
     { key:"calls_booked", label:"📅 Call booké (nb)",      type:"number" },
     { key:"booked",       label:"📋 Noms des RDV pris (nom + source + vérifié)", type:"booked" },
     { key:"debrief",      label:"📝 Débrief de la journée (optionnel)", type:"textarea" },
@@ -1224,12 +1227,13 @@ const ACCESS_TABS={
   closer: ["form","clients"],                                                 // EOD + Clients (Impayés & Immersive retirés — pas besoin)
   coach:  ["form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
   hos:    ["form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
+  manager:["analytics"], // Manager setting / sales : UNIQUEMENT l'Analytics (taux setters & closers + leurs EOD), lecture seule, aucun montant
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
   admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"], // Léa : tout (onglet Objectifs retiré)
 };
 function isMontantsOnly(){ return ACCESS==="finance"; } // « Montants seuls » : seulement le tableau des encaissements (le HoS, lui, voit toute la Finance en lecture seule)
 // Compat anciens rôles : team→closer, client→hos (Anthony HoS), manager→hos.
-function normAccess(r){ if(ACCESS_TABS[r]) return r; if(r==="team") return "closer"; if(r==="client") return "hos"; if(r==="manager") return "hos"; return "setter"; }
+function normAccess(r){ if(ACCESS_TABS[r]) return r; if(r==="team") return "closer"; if(r==="client") return "hos"; return "setter"; }
 function accessTabs(){ return ACCESS_TABS[ACCESS]||ACCESS_TABS.setter; }
 function canView(tab){ return accessTabs().indexOf(tab)>=0; }
 const isAdmin=()=>ACCESS==="admin"; // droits d'édition réservés (finance, réglages, équipe, objectifs…) = Léa
@@ -1242,7 +1246,7 @@ let db=null;
 function fbReady(){ return !!(CONFIG.FIREBASE.projectId && CONFIG.FIREBASE.apiKey); }
 function initFirebase(){ if(db||!fbReady())return; firebase.initializeApp(CONFIG.FIREBASE); db=firebase.firestore(); guardDbForViewer(); }
 // 🔒 LECTURE SEULE pour le Head of Sales : un seul verrou central qui bloque TOUTES les écritures Firestore (set/update/delete/add). Les lectures (get/where/orderBy) marchent normalement → il voit tout, ne modifie rien.
-function isViewer(){ return ACCESS==="hos"||ACCESS==="finance"; } // lecture seule : HoS et accès Montants
+function isViewer(){ return ACCESS==="hos"||ACCESS==="finance"||ACCESS==="manager"; } // lecture seule : HoS et accès Montants
 function guardDbForViewer(){ if(!db || db.__guarded || !isViewer()) return;
   const realCollection=db.collection.bind(db);
   const block=()=>{ try{ alert("👀 Accès en lecture seule — tu peux tout consulter, mais pas modifier."); }catch(e){} return Promise.reject(new Error("lecture seule")); };
@@ -1608,7 +1612,7 @@ function chkRow(it){ it=it||{key:"",label:""}; return `<div class="drow chkrow" 
     <button type="button" class="xrow" onclick="this.closest('.chkrow').remove()">✕</button>
   </div>`; }
 function addChk(){ const box=$("checkBox"); if(box){ box.insertAdjacentHTML("beforeend", chkRow({})); const i=box.lastElementChild.querySelector(".chkLabel"); if(i) i.focus(); } }
-function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["manager","Manager setting / sales — Analytics + EOD setters & closers UNIQUEMENT (lecture seule)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
   // Pour un setter : on affiche son vrai canal (lu dans l'équipe) → Insta / LinkedIn / Appel
   let curSel=curRole; if(curRole==="setter"){ const _tm=(it.name?(CONFIG.TEAM||[]).find(m=>eqName(m.name,it.name)):null); const _ch=_tm?memberChannel(_tm):"insta"; if(_ch==="linkedin"||_ch==="appel") curSel="setter:"+_ch; }
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
@@ -1642,6 +1646,7 @@ const NP_POSTES={
   closer:      {l:"Closer",          access:"closer", role:"closer", title:"Closer",          pct:10, prime:true},
   coach:       {l:"Coach",           access:"coach",  role:"coach",  title:"Coach",           pct:0,  prime:false},
   hos:         {l:"Head of Sales (lecture seule + EOD closer)", access:"hos", role:"closer", title:"Closer", pct:10, prime:true},
+  manager:     {l:"Manager setting / sales (Analytics + EOD setters & closers seulement)", access:"manager", role:"", title:"", pct:0, prime:false},
   finance:     {l:"Montants seuls (consultation — pas d'EOD, pas de paie)", access:"finance", role:"", title:"", pct:0, prime:false},
 };
 function npPosteChange(){ const P=NP_POSTES[$("npPoste").value]||{}; if($("npPct")) $("npPct").value=P.pct?P.pct:""; if($("npPrime")) $("npPrime").checked=!!P.prime;
@@ -1676,7 +1681,7 @@ async function createPerson(){
   if(!name){ say("err","Il me faut au moins le prénom."); return; }
   if((email&&!code)||(!email&&code)){ say("err","Pour un accès à l'appli il faut l'e-mail ET le code. Laisse les deux vides si la personne n'a pas besoin d'accès."); return; }
   const withLogin=!!(email&&code);
-  if(!withLogin && !P.role){ say("err","« Montants seuls » est uniquement un accès : il faut un e-mail et un code."); return; }
+  if(!withLogin && !P.role){ say("err","Ce poste est uniquement un accès à l'appli : il faut un e-mail et un code."); return; }
   const num=v=>Number(String(v||"").replace(",",".").replace(/[^0-9.]/g,""))||0;
   const pct=num(g("npPct")), fixe=num(g("npFixe")), prime=!!($("npPrime")&&$("npPrime").checked);
   if(!fbReady()){ say("err","Backend non connecté."); return; } initFirebase();
@@ -2856,6 +2861,7 @@ function eodSummaryList(x){ const role=x.role||""; const flds=eodFields(role,x.m
     if(f.type==="check"){ if(x.payload&&x.payload[f.key]) parts.push(esc(f.label)+" ✓"); return; }
     const v=x.payload&&x.payload[f.key]; if(v!=null&&v!=="" && typeof v!=="object") parts.push("<b>"+esc(f.label)+" :</b> "+esc(v));
   });
+  if(role==="setter"){ [["new_followers","👥 New followers"],["qualif","✅ Qualif"]].forEach(o=>{ const v=x.payload&&x.payload[o[0]]; if(v!=null&&v!==""&&!flds.some(f=>f.key===o[0])) parts.push("<b>"+o[1]+" :</b> "+esc(v)); }); } // anciens champs (EOD d'avant)
   return parts;
 }
 // Liste des EOD de la personne connectée UNIQUEMENT (résumé lisible + dépliable + bouton Modifier). Ne montre jamais ceux des autres.
@@ -2952,7 +2958,7 @@ function eodWaMessage(role,name,date,P){ P=P||{};
     if(ch==="appel"){
       msg=`📊 EOD Setter Appel — ${name} — ${d}\n\n1) AUTOBOOK\nNb appelés : ${fn("ab_called")}\nNb réponses : ${fn("ab_rep")}\nNb calls confirmés : ${fn("ab_confirmed")}\nNb disqualifiés : ${fn("ab_disqual")}\n\n2) OPTIN\nNb appelés : ${fn("opt_called")}\nNb réponses : ${fn("opt_rep")}\nNb calls confirmés : ${fn("opt_confirmed")}\nNb disqualifiés : ${fn("opt_disqual")}\n\nRaisons disqualif : ${fv("disqual_reasons")||"—"}\nNb calls book : ${fn("calls_booked")}`;
     } else {
-      msg=`📅 EOD Setter — ${name} — ${d}\n\nNew followers : ${fn("new_followers")}\nQualif : ${fn("qualif")}\nContacté : ${fn("contacted")}\nConv activ : ${fn("conv_active")}\nRelances : ${fn("relances")}\nProposition call : ${fn("propositions")}\nCall booké : ${fn("calls_booked")}`;
+      msg=`📅 EOD Setter — ${name} — ${d}\n\nNouvelles conv : ${fn("contacted")}\nRelances : ${fn("relances")}\nRéponses : ${fn("replies")}\nConv actives : ${fn("conv_active")}\nPropal de call : ${fn("propositions")}\nCall booké : ${fn("calls_booked")}`;
     }
   } else { msg=`EOD — ${name} — ${d}`; }
   // On recolle TOUT ce qui est écrit mais absent du gabarit (RDV pris, débrief, énergie) → le message = exactement l'EOD envoyé.
@@ -3205,6 +3211,41 @@ async function loadAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   }
   fillAnMonths(); renderAnalytics();
 }
+// Période choisie dans l'Analytics : mois (par défaut), semaine (lundi → dimanche) ou jour.
+function anModeChange(){ const mode=$("anMode").value; $("anMonth").classList.toggle("hide", mode!=="month"); const d=$("anDate"); d.classList.toggle("hide", mode==="month"); if(!d.value) d.value=todayStr(); renderAnalytics(); }
+function anRange(){ const mode=($("anMode")&&$("anMode").value)||"month"; const M=($("anMonth")&&$("anMonth").value)||monthStr();
+  if(mode==="month") return {mode, M, from:M+"-01", to:M+"-31", label:monthLabel(M)};
+  const d=($("anDate")&&$("anDate").value)||todayStr();
+  if(mode==="day") return {mode, M:d.slice(0,7), from:d, to:d, label:dayLabel(d)+" "+d.slice(0,4)};
+  const mo=mondayOf(d), su=addDaysISO(mo,6); return {mode, M:d.slice(0,7), from:mo, to:su, label:"semaine du "+dayLabel(mo)+" au "+dayLabel(su)}; }
+/* 📲 SETTERS — depuis leurs EOD. Opening rate = réponses ÷ nouvelles conv · Setting rate = RDV pris ÷ nouvelles conv. */
+function anSetterBlock(eods){ const P=(x,k)=>Number(x.payload&&x.payload[k])||0; const pc=(a,b)=>b?Math.round(a/b*100)+" %":"—";
+  const st=(eods||[]).filter(x=>x.role==="setter");
+  const isAp=x=>["ab_called","opt_called","ab_rep","opt_rep"].some(k=>x.payload&&x.payload[k]!=null&&x.payload[k]!=="") || memberChannel(member(x.member)||{})==="appel";
+  const group=(list,agg)=>{ const by={}; list.forEach(x=>{ const k=x.member||"?"; const o=by[k]||(by[k]={n:k,eod:0}); o.eod++; agg(o,x); }); return Object.values(by).sort((a,b)=>String(a.n).localeCompare(String(b.n))); };
+  const sum=(rows,keys)=>{ const t={n:"Total",eod:0}; keys.forEach(k=>t[k]=0); rows.forEach(r=>{ t.eod+=r.eod; keys.forEach(k=>t[k]+=(r[k]||0)); }); return t; };
+  const eK=["conv","rep","rel","act","prop","rdv"];
+  const ecrit=group(st.filter(x=>!isAp(x)),(o,x)=>{ o.conv=(o.conv||0)+P(x,"contacted"); o.rep=(o.rep||0)+P(x,"replies"); o.rel=(o.rel||0)+P(x,"relances"); o.act=(o.act||0)+P(x,"conv_active"); o.prop=(o.prop||0)+P(x,"propositions"); o.rdv=(o.rdv||0)+(P(x,"calls_booked")||bookedArr(x).length); });
+  const eRow=(r,b)=>{ const ch=r.n==="Total"?"":memberChannel(member(r.n)||{}); return `<tr${b?' style="font-weight:800;border-top:2px solid var(--line)"':''}><td><b>${escapeHtml(r.n)}</b>${ch==="linkedin"?' <span class="sub2">· LinkedIn</span>':(ch==="insta"?' <span class="sub2">· Insta</span>':'')}</td><td class="r">${r.eod}</td><td class="r">${r.conv||0}</td><td class="r">${r.rep||0}</td><td class="r"><b>${pc(r.rep||0,r.conv||0)}</b></td><td class="r">${r.rel||0}</td><td class="r">${r.act||0}</td><td class="r">${r.prop||0}</td><td class="r">${r.rdv||0}</td><td class="r"><b>${pc(r.rdv||0,r.conv||0)}</b></td></tr>`; };
+  const aK=["called","rep","conf","disq","book"];
+  const appel=group(st.filter(isAp),(o,x)=>{ o.called=(o.called||0)+P(x,"ab_called")+P(x,"opt_called"); o.rep=(o.rep||0)+P(x,"ab_rep")+P(x,"opt_rep"); o.conf=(o.conf||0)+P(x,"ab_confirmed")+P(x,"opt_confirmed"); o.disq=(o.disq||0)+P(x,"ab_disqual")+P(x,"opt_disqual"); o.book=(o.book||0)+(P(x,"calls_booked")||bookedArr(x).length); });
+  const aRow=(r,b)=>`<tr${b?' style="font-weight:800;border-top:2px solid var(--line)"':''}><td><b>${escapeHtml(r.n)}</b></td><td class="r">${r.eod}</td><td class="r">${r.called||0}</td><td class="r">${r.rep||0}</td><td class="r"><b>${pc(r.rep||0,r.called||0)}</b></td><td class="r">${r.conf||0}</td><td class="r"><b>${pc(r.conf||0,r.called||0)}</b></td><td class="r">${r.disq||0}</td><td class="r">${r.book||0}</td></tr>`;
+  const tE=sum(ecrit,eK), tA=sum(appel,aK);
+  return `<div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📲 Setting écrit (Insta / LinkedIn)</h2>
+      <div class="hint" style="margin:0 0 8px"><b>Opening rate</b> = réponses ÷ nouvelles conversations · <b>Setting rate</b> = RDV pris ÷ nouvelles conversations. Chiffres additionnés sur les EOD de la période.</div>
+      ${ecrit.length?`<div class="stat" style="margin-bottom:8px"><div class="box"><div class="n grad-text">${pc(tE.rep,tE.conv)}</div><div class="l">📬 Opening rate</div><div class="sub2" style="margin-top:2px">${tE.rep} réponses / ${tE.conv} nouvelles conv</div></div><div class="box"><div class="n grad-text">${pc(tE.rdv,tE.conv)}</div><div class="l">🎯 Setting rate</div><div class="sub2" style="margin-top:2px">${tE.rdv} RDV / ${tE.conv} nouvelles conv</div></div><div class="box"><div class="n grad-text">${tE.rdv}</div><div class="l">📅 RDV pris</div><div class="sub2" style="margin-top:2px">${tE.prop} propals de call</div></div></div>
+      <div class="dgscroll"><table class="dgtab"><thead><tr><th>Setter</th><th class="r">EOD</th><th class="r">Nouvelles conv</th><th class="r">Réponses</th><th class="r">Opening rate</th><th class="r">Relances</th><th class="r">Conv actives</th><th class="r">Propals</th><th class="r">RDV pris</th><th class="r">Setting rate</th></tr></thead><tbody>${ecrit.map(r=>eRow(r)).join("")}${ecrit.length>1?eRow(tE,true):""}</tbody></table></div>`:'<div class="sub2">Aucun EOD de setter écrit sur cette période.</div>'}
+    </div>
+    ${appel.length?`<div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📞 Setting appel</h2>
+      <div class="hint" style="margin:0 0 8px">Autobook + Optin additionnés. <b>Taux de réponse</b> = réponses ÷ appelés · <b>Taux de confirmation</b> = calls confirmés ÷ appelés.</div>
+      <div class="dgscroll"><table class="dgtab"><thead><tr><th>Setter</th><th class="r">EOD</th><th class="r">Appelés</th><th class="r">Réponses</th><th class="r">Taux de réponse</th><th class="r">Confirmés</th><th class="r">Taux de confirmation</th><th class="r">Disqualifiés</th><th class="r">Calls book</th></tr></thead><tbody>${appel.map(r=>aRow(r)).join("")}${appel.length>1?aRow(tA,true):""}</tbody></table></div></div>`:""}`; }
+/* 📋 Les EOD de la période (setters & closers), jour par jour, avec tout le détail rempli. */
+function anEodBlock(eods){ const list=(eods||[]).filter(x=>x.role==="setter"||x.role==="closer").sort((a,b)=>String(b.report_date||"").localeCompare(String(a.report_date||""))||String(a.member||"").localeCompare(String(b.member||"")));
+  if(!list.length) return `<div class="card" style="margin-top:12px"><h2 style="margin:0 0 4px">📋 Les EOD de la période</h2><div class="sub2">Aucun EOD de setter ou de closer sur cette période.</div></div>`;
+  let cur="", html=""; list.slice(0,300).forEach(x=>{ if(x.report_date!==cur){ cur=x.report_date; html+=`<div style="font-weight:800;margin:12px 0 4px;text-transform:capitalize">${escapeHtml(dayLabel(cur))}</div>`; }
+    const parts=eodSummaryList(x.role?x:Object.assign({},x,{role:(member(x.member)||{}).role||""})); const mo=(x.payload&&x.payload.mood)?String(x.payload.mood).trim().split(" ")[0]:"";
+    html+=`<details class="cdet" style="margin:5px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card2)"><summary style="cursor:pointer;font-weight:700;font-size:13px">${escapeHtml(x.member||"?")} ${mo} <span class="sub2" style="font-weight:400">· ${x.role==="closer"?"closer":"setter"}</span></summary><div style="margin-top:6px">${parts.length?parts.map(p=>`<div style="padding:3px 0;font-size:12.5px;line-height:1.5;border-top:1px dashed var(--line)">${p}</div>`).join(""):'<div class="sub2">EOD vide.</div>'}</div></details>`; });
+  return `<details class="card foldcard" style="margin-top:12px"><summary><span>📋 Les EOD de la période — setters & closers (${list.length})</span><span class="chev">▸</span></summary><div style="margin-top:6px">${html}</div></details>`; }
 function fillAnMonths(){ const sel=$("anMonth"); if(!sel) return; const cur=sel.value||monthStr(); const set=new Set([monthStr()]);
   (EODS||[]).forEach(e=>{ const m=(e.report_date||"").slice(0,7); if(m) set.add(m); });
   (CLIENTS||[]).forEach(c=>{ const m=closeMonth(c); if(m) set.add(m); });
@@ -3213,8 +3254,8 @@ function fillAnMonths(){ const sel=$("anMonth"); if(!sel) return; const cur=sel.
 async function saveCaObjectif(){ const el=$("anObjInput"); if(!el) return; const v=Number(String(el.value||"").replace(/[^0-9.]/g,""))||0; SETTINGS.caObjectif=v;
   if(fbReady()){ initFirebase(); try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, caObjectif:v},{merge:true}); }catch(e){} } renderAnalytics(); }
 function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
-  const M=($("anMonth")&&$("anMonth").value)||monthStr();
-  const monthEods=(EODS||[]).filter(x=>(x.report_date||"").slice(0,7)===M);
+  const R=anRange(), M=R.M, isMonth=(R.mode==="month"), money=(isAdmin()&&isMonth); // les montants (CA, objectif) = admin seulement, et au mois
+  const monthEods=(EODS||[]).filter(x=>{ const d=x.report_date||""; return d>=R.from && d<=R.to; });
   // Prospects des closers : 1 fois chacun (pas de doublon), avec leur dernier statut connu → même règle que le « closing du mois » des closers.
   const pistes=prospectStatuses(monthEods.filter(x=>x.role==="closer")); const G=netOf(pistes);
   const leads=G.n, shows=G.shows, noshows=G.noshow, showPct=G.pres||0;
@@ -3232,7 +3273,7 @@ function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   monthEods.filter(x=>x.role==="closer" && x.member).forEach(x=>closerNames.add(x.member));
   const closerRows=[...closerNames].filter(Boolean).map(nm=>{
     const net=closingNet(monthEods.filter(x=>x.role==="closer" && eqName(x.member,nm)));
-    const ventes=(CLIENTS||[]).filter(c=>(c.statut||"")!=="Annulé / Litige" && closeMonth(c)===M && isRealClose(c) && isPerson(c.closer,nm));
+    const ventes=isMonth?(CLIENTS||[]).filter(c=>(c.statut||"")!=="Annulé / Litige" && closeMonth(c)===M && isRealClose(c) && isPerson(c.closer,nm)):[];
     const ca=ventes.reduce((s,c)=>s+(clientMontant(c)||0),0);
     return {nm, pistes:net.n, pres:net.pres, ventes:ventes.length, ca, net};
   }).filter(r=>r.pistes>0 || r.ventes>0).sort((a,b)=>(b.ventes-a.ventes)||(b.ca-a.ca)||(b.pistes-a.pistes));
@@ -3241,30 +3282,31 @@ function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   const bar=(pct,col)=>`<div style="height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:4px"><span style="display:block;height:100%;width:${Math.max(2,pct)}%;background:${col}"></span></div>`;
   box.innerHTML=`
     <div class="stat">
-      ${kpi("🎯","Ventes closées",realCloses)}
+      ${isMonth?kpi("🎯","Ventes closées",realCloses):""}
       ${kpi("📅","RDV pris",rdv)}
       ${kpi("👁","Présence (show)",showPct+" %",shows+" show · "+noshows+" no-show")}
       ${kpi("✅","Taux de closing",(G.pct==null?"—":G.pct+" %"),G.sale+" vente"+(G.sale>1?"s":"")+" / "+G.base+" calls décidés")}
-      ${kpi("💰","CA généré",eur(caGen))}
-      ${kpi("💸","CA encaissé",eur(caEnc))}
+      ${money?kpi("💰","CA généré",eur(caGen))+kpi("💸","CA encaissé",eur(caEnc)):""}
     </div>
-    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🎯 Objectif du mois (CA encaissé)</h2>
+    <div class="card${money?'':' hide'}" style="margin-top:12px"><h2 style="margin:0 0 6px">🎯 Objectif du mois (CA encaissé)</h2>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="sub2">Objectif €</span><input id="anObjInput" type="text" inputmode="numeric" value="${obj||''}" placeholder="ex : 60000" style="width:140px"><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="saveCaObjectif()">Enregistrer</button></div>
       ${obj?`<div style="margin-top:8px"><div style="display:flex;justify-content:space-between"><b>${eur(caEnc)}</b><span class="sub2">${objPct}% de ${eur(obj)}</span></div>${bar(objPct,"linear-gradient(90deg,#ff8b47,#e04c6b)")}</div>`:`<div class="hint" style="margin-top:6px">Fixe un objectif pour voir la jauge.</div>`}
     </div>
-    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">👤 Par closer — ${monthLabel(M)}</h2>
+    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">👤 Par closer — ${escapeHtml(R.label)}</h2>
       <div class="hint" style="margin:0 0 6px">Calculé depuis les appels remontés dans les EOD, <b>chaque prospect compté une seule fois</b>. <b>Closing</b> = ventes ÷ (ventes + no sale) : on ne compte <b>ni</b> les no-shows, <b>ni</b> les follow-ups en cours, <b>ni</b> les non qualifiés. Un closer qui ne remplit pas d'EOD (ex. Loïc) affiche ses ventes signées & son CA mais « — » sur les taux.</div>
-      ${closerRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Closer</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th><th class="r">Follow-up en cours</th><th class="r">Non qualifiés</th><th class="r">Ventes signées</th><th class="r">CA généré</th></tr></thead><tbody>${closerRows.map(r=>`<tr><td><b>${escapeHtml(r.nm)}</b></td><td class="r">${r.pistes||"—"}</td><td class="r">${r.pres==null?"—":r.pres+"%"}</td><td class="r">${r.net.pct==null?"—":`<b>${r.net.pct}%</b> <span class="sub2">${r.net.sale}/${r.net.base}</span>`}</td><td class="r">${r.pistes?r.net.fu:"—"}</td><td class="r">${r.pistes?r.net.nq:"—"}</td><td class="r">${r.ventes||"—"}</td><td class="r">${r.ca?eur(r.ca):"—"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucune donnée closer ce mois.</div>'}
+      ${closerRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Closer</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th><th class="r">Follow-up en cours</th><th class="r">Non qualifiés</th>${isMonth?'<th class="r">Ventes signées</th>':''}${money?'<th class="r">CA généré</th>':''}</tr></thead><tbody>${closerRows.map(r=>`<tr><td><b>${escapeHtml(r.nm)}</b></td><td class="r">${r.pistes||"—"}</td><td class="r">${r.pres==null?"—":r.pres+"%"}</td><td class="r">${r.net.pct==null?"—":`<b>${r.net.pct}%</b> <span class="sub2">${r.net.sale}/${r.net.base}</span>`}</td><td class="r">${r.pistes?r.net.fu:"—"}</td><td class="r">${r.pistes?r.net.nq:"—"}</td>${isMonth?`<td class="r">${r.ventes||"—"}</td>`:''}${money?`<td class="r">${r.ca?eur(r.ca):"—"}</td>`:''}</tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucune donnée closer sur cette période.</div>'}
     </div>
-    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📞 Présence & closing (global) — ${monthLabel(M)}</h2>
+    <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">📞 Présence & closing (global) — ${escapeHtml(R.label)}</h2>
       <div class="hint" style="margin:0 0 8px"><b>Présence</b> = présents ÷ (présents + no-shows) · <b>Closing</b> = ventes ÷ (ventes + no sale), sur les présents uniquement, sans les follow-ups en cours ni les non qualifiés. Chaque prospect est compté une seule fois.</div>
       <div class="kv"><span class="k">👁 Taux de présence (show)</span><span class="v"><b>${showPct}%</b></span></div>${bar(showPct,"#8b5cf6")}
       <div class="kv" style="margin-top:8px"><span class="k">🎯 Taux de closing</span><span class="v"><b>${G.pct==null?"—":G.pct+"%"}</b> <span class="sub2">${G.sale}/${G.base}</span></span></div>${bar(G.pct||0,"#34c759")}
       <div class="sub2" style="margin-top:8px">${leads} prospect(s) unique(s) : ${G.sale} vente(s) · ${G.lost} no sale · ${G.fu} follow-up en cours · ${G.nq} non qualifié(s) · ${noshows} no-show · ${leads-shows-noshows} reporté(s)/autre</div>
     </div>
     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🌐 Par source de lead</h2>
-      ${srcRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Source</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th></tr></thead><tbody>${srcRows.map(r=>`<tr><td>${escapeHtml(r.s)}</td><td class="r">${r.n}</td><td class="r">${r.sh==null?"—":r.sh+"%"}</td><td class="r">${r.k.pct==null?"—":`<b>${r.k.pct}%</b> <span class="sub2">${r.k.sale}/${r.k.base}</span>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucun call remonté ce mois.</div>'}
-    </div>`;
+      ${srcRows.length?`<div class="dgscroll"><table class="dgtab"><thead><tr><th>Source</th><th class="r">Prospects</th><th class="r">Présence</th><th class="r">Closing</th></tr></thead><tbody>${srcRows.map(r=>`<tr><td>${escapeHtml(r.s)}</td><td class="r">${r.n}</td><td class="r">${r.sh==null?"—":r.sh+"%"}</td><td class="r">${r.k.pct==null?"—":`<b>${r.k.pct}%</b> <span class="sub2">${r.k.sale}/${r.k.base}</span>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="sub2">Aucun call remonté sur cette période.</div>'}
+    </div>
+    ${anSetterBlock(monthEods)}
+    ${anEodBlock(monthEods)}`;
 }
 /* ===================== IMPAYÉS (suivi recouvrement, visible par toute l'équipe) ===================== */
 // Process de recouvrement, dans l'ordre à suivre.
