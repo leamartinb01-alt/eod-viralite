@@ -507,7 +507,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 08/12/2026</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 08/12/2026 b</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -1304,7 +1304,7 @@ async function addMember(){
   await saveTeamCfg();
   { const lk=roleListKey(role); if(lk && db){ SETTINGS[lk]=(SETTINGS[lk]||[]).slice(); if(!SETTINGS[lk].some(x=>eqName(x,n))){ SETTINGS[lk].push(n); try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true,[lk]:SETTINGS[lk]},{merge:true}); }catch(e){} } } } // liste des fiches clients
   if(addp){ await _persistPayList(); if($("settingsBox")) renderSettings(); if($("finMonth")) renderFinance(); }
-  rebuildMemberSelect(); renderTeam();
+  rebuildMemberSelect(); renderTeam(); syncPublicSettings();
   if(addp){ alert(n+" ajouté à l'équipe ✓\n\nAjouté aussi dans « Gens à payer » : "+role+(addp.pct?(" "+addp.pct+" %"):" (manuel)")+", payé à partir de ce mois.\nTu peux ajuster son % / fixe dans Réglages → Gens à payer."); }
 }
 async function archiveMember(name, on){
@@ -1487,9 +1487,23 @@ let SETTINGS=JSON.parse(JSON.stringify(SETTINGS_DEFAULT)); SETTINGS.payList=JSON
 const SETTINGS_DOC="cfg_settings";
 const SET_KEYS=["setters","closers","coachs","callSources","leadSrcInsta","leadSrcLinkedin","leadSrcAppel","programmes","statuts","cgvTypes"];
 const SET_LABELS={setters:"Setters",closers:"Closers",coachs:"Coachs (qui fait la séance)",callSources:"Sources des appels (Calendly)",leadSrcInsta:"Sources leads — Setter Insta (Manychat, ADS, commentaires…)",leadSrcLinkedin:"Sources leads — Setter LinkedIn",leadSrcAppel:"Sources leads — Setter Appel",programmes:"Programmes",statuts:"Statuts client",cgvTypes:"Type de CGV"};
+/* 🔐 Cloisonnement : « cfg_settings » (paie, identifiants, mois clôturés) n'est lisible que par l'admin, le Head of Sales et l'accès Montants.
+   Les autres rôles lisent « cfg_public » : une copie qui ne contient QUE les listes, offres et objectifs dont ils ont besoin. Les journées immersives vivent dans cfg_public (le coach les modifie). */
+const PUBLIC_DOC="cfg_public";
+const PUB_KEYS=["setters","closers","coachs","callSources","leadSrcInsta","leadSrcLinkedin","leadSrcAppel","programmes","statuts","cgvTypes","leadSources","offers","setterGoals","dayGoals","goalDays","weekGoals","weekActuals","checks","immersive"];
+function isPrivRole(){ return ACCESS==="admin"||ACCESS==="hos"||ACCESS==="finance"; }
+async function syncPublicSettings(){ if(!db || !isAdmin()) return; try{ const o={isPublic:true}; PUB_KEYS.forEach(k=>{ if(SETTINGS[k]!==undefined) o[k]=JSON.parse(JSON.stringify(SETTINGS[k])); });
+    const ref=db.collection("setter_stats").doc(PUBLIC_DOC); const d=await ref.get(); if(!(d.exists && Array.isArray(d.data().immersives)) && Array.isArray(SETTINGS.immersives)) o.immersives=JSON.parse(JSON.stringify(SETTINGS.immersives)); // 1re fois : on y recopie les journées immersives
+    await ref.set(o,{merge:true}); }catch(e){ try{ console.warn("syncPublicSettings",e); }catch(_){} } }
+// Requête EOD selon le rôle : la direction voit tout ; le manager du pôle setting voit les EOD des setters ; chacun des autres ne voit que les siens.
+function eodQueryForMe(limit){ const col=db.collection("eod_reports"); if(isPrivRole()) return col.orderBy("created_at","desc").limit(limit||1000); if(ACCESS==="manager") return col.where("role","==","setter"); return col.where("member","==",(LOGIN_NAME||"__personne__")); }
 async function loadSettings(){
   if(!db) return;
-  try{ const d=await db.collection("setter_stats").doc(SETTINGS_DOC).get();
+  let _pub=null, _x=null;
+  try{ const d=await db.collection("setter_stats").doc(PUBLIC_DOC).get(); if(d.exists) _pub=d.data(); }catch(e){}
+  if(isPrivRole() || !_pub || !Array.isArray(_pub.setters)){ try{ const d=await db.collection("setter_stats").doc(SETTINGS_DOC).get(); if(d.exists) _x=d.data(); }catch(e){} }
+  if(!_x) _x=_pub;
+  try{ const d={exists:!!_x, data:()=>_x};
     if(d.exists){ const x=d.data(); SET_KEYS.forEach(k=>{ if(Array.isArray(x[k])) SETTINGS[k]=x[k]; });
       // Migration : ancienne liste unique "leadSources" → seed les 3 canaux s'ils ne sont pas encore enregistrés (garde tes sources déjà saisies).
       if(Array.isArray(x.leadSources)&&x.leadSources.length){ SETTINGS.leadSources=x.leadSources; ["leadSrcInsta","leadSrcLinkedin","leadSrcAppel"].forEach(k=>{ if(!Array.isArray(x[k])) SETTINGS[k]=x.leadSources.slice(); }); }
@@ -1507,6 +1521,7 @@ async function loadSettings(){
       if(Array.isArray(x.checks)) SETTINGS.checks=x.checks;
       if(Array.isArray(x.payList)&&x.payList.length) SETTINGS.payList=x.payList;
       else if(Array.isArray(x.payees)) SETTINGS.payList=PAYLIST_DEFAULT.concat(x.payees.filter(n=>n&&!PAYLIST_DEFAULT.some(p=>p.name===n)).map(n=>({name:n,type:"manual"}))); } }catch(e){}
+  if(_pub && Array.isArray(_pub.immersives)) SETTINGS.immersives=_pub.immersives;
 }
 function fieldOptions(key){
   const map={programme:'programmes',statut:'statuts',cgv:'cgvTypes',setter:'setters',closer:'closers'};
@@ -1724,7 +1739,7 @@ async function createPerson(){
     // Liste déroulante des fiches clients (Setter / Closer / Coach) → indispensable pour que ses clients lui soient attribués et que ses commissions tombent
     const lk=roleListKey(P.role); if(lk){ const cur=(Array.isArray(x[lk])?x[lk]:(SETTINGS[lk]||[])).slice(); if(!cur.some(n=>eqName(n,name))){ cur.push(name); payload[lk]=cur; SETTINGS[lk]=cur; done.push("📋 Ajouté·e à la liste des "+(lk==="setters"?"setters":lk==="closers"?"closers":"coachs")+" des fiches clients"); } }
     let _acct=""; if(withLogin){ _acct=await createAuthUser(email, code); logins.push({name, email, role:P.access}); payload.logins=logins; }
-    await ref.set(payload,{merge:true}); if(withLogin){ SETTINGS.logins=logins; await syncAccess(logins); }
+    await ref.set(payload,{merge:true}); if(withLogin){ SETTINGS.logins=logins; await syncAccess(logins); } await syncPublicSettings();
     if(teamChanged) await saveTeamCfg();
     done.unshift(withLogin?("🔑 Accès créé ("+escapeHtml(email)+")"+(_acct==="exists"?" — un compte existait déjà avec cet e-mail : son mot de passe n'a pas changé":"")):"🔒 Pas d'accès à l'appli (personne en interne)");
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
@@ -1816,7 +1831,7 @@ async function savePersonEdit(btn){ if(!isAdmin()){ alert("Réservé à l'admin.
       else if(tm && !tm.archived){ tm.archived=true; tm.hidden=true; teamChanged=true; } // rôle « accès seul » (manager, montants) : plus d'EOD à remplir
     }
     await ref.set(upd,{merge:true}); SETTINGS.logins=logins; if(upd.payList) SETTINGS.payList=upd.payList; ["setters","closers","coachs"].forEach(k=>{ if(upd[k]) SETTINGS[k]=upd[k]; });
-    await syncAccess(logins);
+    await syncAccess(logins); await syncPublicSettings();
     if(teamChanged) await saveTeamCfg();
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
     const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" mis·e à jour"+(P?" : "+P.l:"")+(email?" · accès actif":" · sans accès à l'appli")+"."+(_acct==="exists"?" Un compte existait déjà avec cet e-mail : son mot de passe n'a pas changé (utilise « lui envoyer un e-mail » pour le changer).":""); }
@@ -1844,7 +1859,7 @@ async function removePerson(name, keepRec){ if(!isAdmin()){ alert("Réservé à 
       return o; });
     const upd={isSettings:true, logins, payList:pl};
     ["setters","closers"].forEach(k=>{ const cur=Array.isArray(x[k])?x[k]:(SETTINGS[k]||[]); const nx=cur.filter(n=>!eqName(n,name)); if(nx.length!==cur.length){ upd[k]=nx; SETTINGS[k]=nx; } });
-    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl; await syncAccess(logins);
+    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl; await syncAccess(logins); await syncPublicSettings();
     await loadTeamCfg(); let t=false; (CONFIG.TEAM||[]).forEach(m=>{ if(eqName(m.name,name) && !(m.archived&&m.hidden)){ m.archived=true; m.hidden=true; t=true; } }); if(t) await saveTeamCfg();
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
     const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+(keepRec?" est sorti·e : accès coupé, retiré·e de l'équipe, commissions récurrentes conservées.":" est sorti·e : accès coupé, retiré·e de l'équipe et des rémunérations (mois en cours conservé)."); }
@@ -2037,6 +2052,7 @@ async function saveSettings(){
   try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set(_payload,{merge:true});
     let _accMsg=""; for(const a of _newAcc){ try{ const r=await createAuthUser(a.email,a.pw); _accMsg+=" 🔐 "+(a.name||a.email)+(r==="exists"?" : compte déjà existant (mot de passe inchangé).":" : compte créé."); }catch(e){ _accMsg+=" ⚠️ "+(a.name||a.email)+" : "+authErr(e); } }
     if(!_loginsEmpty) await syncAccess(SETTINGS.logins);
+    await syncPublicSettings();
     window._saveAccMsg=_accMsg;
     m.className="msg ok"; m.textContent="Réglages enregistrés ✓"+(_loginsEmpty?" (identifiants existants conservés)":"")+" — visibles par toute l'équipe."+(_linked.length?" 🔗 Rattaché(s) automatiquement à l'équipe + paie : "+_linked.join(", ")+".":"")+(window._saveAccMsg||""); renderSettings(); }
   catch(e){ m.className="msg err"; m.textContent="Erreur : "+e.message; }
@@ -2088,6 +2104,7 @@ async function loadFuMine(name){ if(!$("fuMineWrap")) return;
   FU_MINE={name, list:(keep?FU_MINE.list:(FUPS[name]||[])).slice(), month:(keep&&FU_MINE.month)||fuToday().slice(0,7), sel:"", open:keep?FU_MINE.open:false, doneOpen:false};
   renderFuMine();
   if(!fbReady()) return; initFirebase();
+  if(!isPrivRole() && name!==LOGIN_NAME) return; // 🔐 chacun ne lit que SA liste de follow-ups
   try{ const d=await db.collection("setter_stats").doc("FU_"+name).get();
     if(FU_MINE.name!==name) return;
     if(d.exists && Array.isArray(d.data().list)) FU_MINE.list=d.data().list.slice();
@@ -2847,7 +2864,7 @@ function initApp(){
   initFirebase();
   if(!fbReady()) $("cfgWarn").classList.remove("hide");
   onMember();
-  Promise.all([loadTeamCfg(), loadSettings()]).then(()=>{ rebuildMemberSelect();
+  Promise.all([loadTeamCfg(), loadSettings()]).then(()=>{ if(isAdmin()) syncPublicSettings(); rebuildMemberSelect();
     // pré-sélectionne la personne connectée dans l'EOD si son nom matche un membre
     if(LOGIN_NAME){ const sel=$("member"); if(sel){ const opt=[...sel.options].find(o=>o.value===LOGIN_NAME); if(opt){ sel.value=LOGIN_NAME; onMember(); } } }
     lockMemberSelect(); // re-verrouille sur soi (setter/closer/coach) après reconstruction de la liste
@@ -2907,7 +2924,7 @@ function onMember(){
   if($("fuMineWrap")) loadFuMine($("member").value);
   // Objectifs du setter (progression du mois) — charge les EOD si besoin
   if((role==="setter"||role==="closer"||role==="ads") && $("setterGoalsWrap")){ const nm=$("member").value; renderSetterGoals(nm);
-    if(fbReady()){ initFirebase(); db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get().then(s=>{ EODS=s.docs.map(d=>({id:d.id,...d.data()})); renderSetterGoals(nm); }).catch(()=>{}); } }
+    if(fbReady()){ initFirebase(); eodQueryForMe(1000).get().then(s=>{ EODS=s.docs.map(d=>({id:d.id,...d.data()})); renderSetterGoals(nm); }).catch(()=>{}); } }
   // Le suivi clients du coach : on recharge TOUJOURS la liste complète à l'ouverture (fini les "clients manquants" à cause d'un cache)
   if(role==="coach" && $("clientLog") && fbReady()){ initFirebase();
     db.collection("clients").get().then(s=>{ CLIENTS=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); coachLogBox(coachWho()); }).catch(()=>{}); }
@@ -3122,7 +3139,7 @@ async function submitEod(){
     if($("bookRows")){ $("bookRows").innerHTML=""; addBookRow(); }
     if($("srcRows")){ seedSrcRows(null); }
     // Rafraîchir les objectifs du setter + la liste « Mes EOD » avec l'EOD qu'on vient d'envoyer (recharge la liste des EOD)
-    try{ const s=await db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); if($("setterGoalsWrap")) renderSetterGoals(name); }catch(e){}
+    try{ const s=await eodQueryForMe(1000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); if($("setterGoalsWrap")) renderSetterGoals(name); }catch(e){}
     loadMyEods(); // recharge tout l'historique perso + réaffiche la liste
   }catch(err){ msg.className="msg err"; msg.textContent="Erreur : "+err.message; }
 }
@@ -3295,7 +3312,7 @@ function show(v){
 /* ===================== ANALYTICS (closing) ===================== */
 async function loadAnalytics(){ const box=$("analyticsBox"); if(!box) return;
   if(fbReady()){ initFirebase();
-    try{ if(!EODS||!EODS.length){ const s=await db.collection("eod_reports").orderBy("created_at","desc").limit(3000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); } }catch(e){}
+    try{ if(!EODS||!EODS.length){ const s=await eodQueryForMe(3000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); } }catch(e){}
     try{ if(!CLIENTS||!CLIENTS.length){ const s=await db.collection("clients").get(); CLIENTS=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); } }catch(e){}
   }
   fillAnMonths();
@@ -3792,7 +3809,7 @@ function renderImmersive(){
 }
 async function saveImmersives(){ if(!fbReady())return; initFirebase();
   const m=$("immCfgMsg"); if(m){ m.className="msg"; m.style.display="block"; m.textContent="Enregistrement…"; }
-  try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, immersives:SETTINGS.immersives},{merge:true}); if(m){ m.className="msg ok"; m.textContent="Journées enregistrées ✓"; } }
+  try{ await db.collection("setter_stats").doc(PUBLIC_DOC).set({isPublic:true, immersives:SETTINGS.immersives},{merge:true}); if(m){ m.className="msg ok"; m.textContent="Journées enregistrées ✓"; } }
   catch(e){ if(m){ m.className="msg err"; m.textContent="Erreur : "+e.message; } } }
 function addImmDay(){ if(!Array.isArray(SETTINGS.immersives)) SETTINGS.immersives=[]; SETTINGS.immersives.unshift({id:immUid(),date:"",lieu:"",clients:[]}); renderImmersive(); saveImmersives(); }
 function delImmDay(i){ if(!confirm("Supprimer cette journée immersive ?")) return; SETTINGS.immersives.splice(i,1); renderImmersive(); saveImmersives(); }
