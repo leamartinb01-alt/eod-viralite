@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗂️</text></svg>">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
   :root{
     --bg:#0b0b0e; --txt:#f4f2ee; --muted:#9a98a4; --faint:#6c6a76;
@@ -345,6 +346,9 @@ function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(persist,7
 (async function boot(){
   const m=document.getElementById("loginmsg");
   if(!initFB()){ m.className="msg err"; m.textContent="Erreur Firebase — recharge la page."; return; }
+  // 🔐 Les données sont protégées : il faut être connectée (même connexion que l'app principale).
+  const user=await new Promise(res=>{ const off=firebase.auth().onAuthStateChanged(u=>{ off(); res(u); }); });
+  if(!user){ m.className="msg err"; m.innerHTML='Connecte-toi d\'abord sur <a href="./" style="color:inherit;text-decoration:underline">l\'app principale</a>, puis reviens ici.'; return; }
   try{ await loadData(); }
   catch(e){ m.className="msg err"; m.textContent="Erreur de chargement : "+e.message; return; }
   document.getElementById("login").classList.add("hide");
