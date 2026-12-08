@@ -10,6 +10,7 @@
 <title>Écosystème Viral · Pilotage</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <style>
   :root{
@@ -506,7 +507,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">✅ Version 06/12/2026 d</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 08/12/2026</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -518,7 +519,7 @@
     </div>
     <button class="btn" onclick="login()">Entrer</button>
     <div id="loginErr" class="msg"></div>
-    <div class="hint" style="text-align:center; margin-top:12px">Connecte-toi avec ton email + ton code perso (ou un code d'équipe).</div>
+    <div class="hint" style="text-align:center; margin-top:12px">Connecte-toi avec ton e-mail et ton mot de passe.<br><a href="#" onclick="forgotPw();return false" style="color:inherit;text-decoration:underline">Mot de passe oublié ?</a> &nbsp;·&nbsp; <a href="#" onclick="activateAdmin();return false" style="color:inherit;text-decoration:underline;opacity:.7">Première activation (admin)</a></div>
   </div>
 </div>
 
@@ -838,9 +839,7 @@ const CONFIG = {
     messagingSenderId:"605349501477",
     appId:"1:605349501477:web:8659ddb89f1f512d92fdcc",
   },
-  PASSWORD_TEAM : "TEAM-VIRAL26@2",
-  PASSWORD_ADMIN: "ADMIN-VIRALITE2026@01",
-  PASSWORD_CLIENT: "CLIENTS-VIRALITE2026@01",
+  // 🔐 Plus aucun mot de passe dans ce fichier : la connexion passe par Firebase Authentication (e-mail + mot de passe), et la base refuse toute personne non connectée.
   TEAM : [
     { name:"Julie",   title:"Closeuse", role:"closer" },
     { name:"Anthony", title:"Closer",   role:"closer" },
@@ -1357,39 +1356,52 @@ function applyNavAccess(){
   initApp();
   show(accessTabs()[0]||"form"); // atterrit sur le 1er onglet autorisé du rôle
 }
-// ---- Session persistante : on retient la connexion pour ne pas re-saisir à chaque fois ----
-const AUTH_KEY="ev_auth_v1";
-function saveAuth(o){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(o)); }catch(e){} }
-function clearAuth(){ try{ localStorage.removeItem(AUTH_KEY); }catch(e){} }
+/* ===================== 🔐 CONNEXION SÉCURISÉE (Firebase Authentication) =====================
+   - Chaque personne a un vrai compte (e-mail + mot de passe) géré par Firebase : aucun mot de passe n'est stocké dans l'appli ni dans la base.
+   - Son rôle est lu dans la collection protégée « access » (1 fiche par e-mail). Pas de fiche = pas d'accès, même avec un compte.
+   - La base (règles Firestore) refuse toute lecture / écriture à quelqu'un qui n'est pas connecté avec un accès. */
+let _entered=false, _secApp=null;
+function fbAuth(){ initFirebase(); return firebase.auth(); }
+function secAuth(){ initFirebase(); if(!_secApp) _secApp=firebase.initializeApp(CONFIG.FIREBASE,"creation-comptes"); return _secApp.auth(); } // 2e instance : créer le compte de quelqu'un sans déconnecter l'admin
+function authErr(e){ const c=(e&&e.code)||""; if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-login-credentials") return "E-mail ou mot de passe incorrect."; if(c==="auth/invalid-email") return "Cet e-mail n'est pas valide."; if(c==="auth/too-many-requests") return "Trop d'essais. Réessaie dans quelques minutes."; if(c==="auth/weak-password") return "Mot de passe trop court : 6 caractères minimum."; if(c==="auth/email-already-in-use") return "Un compte existe déjà avec cet e-mail."; if(c==="auth/network-request-failed") return "Pas de connexion internet."; if(c==="auth/operation-not-allowed") return "La connexion par e-mail n'est pas encore activée dans Firebase."; return "Connexion impossible"+(e&&e.message?" : "+e.message:"."); }
+// Crée le compte de connexion de quelqu'un. Renvoie "created", ou "exists" si un compte existe déjà avec cet e-mail (son mot de passe n'est alors PAS modifié).
+async function createAuthUser(email, pw){ try{ await secAuth().createUserWithEmailAndPassword(email, pw); try{ await secAuth().signOut(); }catch(_){} return "created"; }catch(e){ if(e&&e.code==="auth/email-already-in-use") return "exists"; throw e; } }
+async function sendReset(email){ email=String(email||"").trim().toLowerCase(); if(!email){ alert("Pas d'e-mail."); return false; } try{ await fbAuth().sendPasswordResetEmail(email); return true; }catch(e){ alert(authErr(e)); return false; } }
+// Fiches d'accès (1 par e-mail) = ce que la base utilise pour autoriser quelqu'un. On les tient à jour depuis la liste des identifiants. Une fiche admin n'est jamais retirée automatiquement.
+async function syncAccess(logins){ if(!db || !isAdmin()) return; const want={}; (logins||[]).forEach(l=>{ const em=String((l&&l.email)||"").trim().toLowerCase(); if(em) want[em]={role:(l.role||"setter"), name:(l.name||"")}; });
+  try{ const snap=await db.collection("access").get(); const have={}; snap.docs.forEach(d=>{ have[d.id]=d.data()||{}; }); const ops=[];
+    Object.keys(want).forEach(em=>{ const h=have[em]; if(h&&h.role==="admin"&&want[em].role!=="admin") return; if(!h||h.role!==want[em].role||h.name!==want[em].name) ops.push(db.collection("access").doc(em).set(want[em])); });
+    Object.keys(have).forEach(em=>{ if(!want[em] && have[em].role!=="admin") ops.push(db.collection("access").doc(em).delete()); });
+    await Promise.all(ops); }catch(e){ try{ console.warn("syncAccess", e); }catch(_){} } }
+async function enterWithUser(user, silent, bootstrap){ const e=$("loginErr"); const em=String((user&&user.email)||"").toLowerCase(); let acc=null; initFirebase();
+  try{ const d=await db.collection("access").doc(em).get(); if(d.exists) acc=d.data(); }catch(err){}
+  if(!acc && bootstrap){ try{ await db.collection("access").doc(em).set({role:"admin", name:"Léa"}); acc={role:"admin", name:"Léa"}; }catch(err){} } // 1re activation : seule l'adresse autorisée dans les règles de la base peut le faire
+  if(!acc){ try{ await firebase.auth().signOut(); }catch(_){}
+    if(!silent && e){ e.className="msg err"; e.style.display="block"; e.textContent=bootstrap?"Cet e-mail n'est pas autorisé comme administrateur.":"Ce compte n'a pas (ou plus) d'accès à l'appli. Vois avec Léa."; } return false; }
+  _entered=true; ACCESS=normAccess(acc.role); LOGIN_NAME=(ACCESS==="admin")?"":(acc.name||""); applyNavAccess(); return true; }
 async function doLogin(email, v, silent){
-  email=(email||"").trim().toLowerCase(); v=(v||"").trim();
-  const e=$("loginErr");
-  // 1) Code admin maître (secours réservé à Léa)
-  if(v===CONFIG.PASSWORD_ADMIN){ ACCESS="admin"; LOGIN_NAME=""; saveAuth({admin:true}); applyNavAccess(); return true; }
-  // 2) Identifiants individuels (email + code perso)
+  email=(email||"").trim().toLowerCase(); v=(v||"");
+  const e=$("loginErr"); if(!email||!v){ if(!silent&&e){ e.className="msg err"; e.style.display="block"; e.textContent="Mets ton e-mail et ton mot de passe."; } return false; }
   if(!silent && e){ e.className="msg"; e.style.display="block"; e.textContent="Vérification…"; }
-  try{ initFirebase(); let logins=[];
-    if(db){ const d=await db.collection("setter_stats").doc(SETTINGS_DOC).get(); if(d.exists&&Array.isArray(d.data().logins)) logins=d.data().logins; }
-    const m=logins.find(u=>u && email && String(u.email||"").trim().toLowerCase()===email && String(u.code||"")===v);
-    if(m){ ACCESS=normAccess(m.role); LOGIN_NAME=m.name||""; saveAuth({email, code:v}); applyNavAccess(); return true; }
-  }catch(err){}
-  if(!silent && e){ e.className="msg err"; e.style.display="block"; e.textContent="Email ou mot de passe incorrect."; }
-  return false;
+  try{ const cred=await fbAuth().signInWithEmailAndPassword(email, v); return await enterWithUser(cred.user, silent, false); }
+  catch(err){ if(!silent && e){ e.className="msg err"; e.style.display="block"; e.textContent=authErr(err); } return false; }
 }
 function login(){ return doLogin(($("loginEmail")&&$("loginEmail").value)||"", ($("pw")&&$("pw").value)||"", false); }
-// Reconnexion auto au chargement si une session a été mémorisée (on re-vérifie le code → si l'accès a été retiré, ça échoue proprement).
-async function tryAutoLogin(){ let a=null; try{ a=JSON.parse(localStorage.getItem(AUTH_KEY)||"null"); }catch(e){}
-  if(!a) return false;
-  if(a.admin) return doLogin("", CONFIG.PASSWORD_ADMIN, true);
-  if(a.email && a.code) return doLogin(a.email, a.code, true);
-  return false;
-}
-function logout(){ if(!confirm("Se déconnecter ?")) return; clearAuth(); location.reload(); }
+async function forgotPw(){ const em=(($("loginEmail")&&$("loginEmail").value)||"").trim().toLowerCase(); const e=$("loginErr"); if(!em){ e.className="msg err"; e.style.display="block"; e.textContent="Écris d'abord ton e-mail au-dessus, puis reclique."; return; }
+  if(await sendReset(em)){ e.className="msg ok"; e.style.display="block"; e.textContent="Si un compte existe pour "+em+", un e-mail pour choisir un nouveau mot de passe vient de partir (regarde aussi les indésirables)."; } }
+// 1re activation de la version sécurisée : l'admin crée son compte (ou se connecte s'il existe déjà) et sa fiche d'accès est posée.
+async function activateAdmin(){ const em=(($("loginEmail")&&$("loginEmail").value)||"").trim().toLowerCase(), pw=($("pw")&&$("pw").value)||""; const e=$("loginErr"); const say=(c,t)=>{ e.className="msg "+c; e.style.display="block"; e.textContent=t; };
+  if(!em||pw.length<8){ say("err","Mets ton e-mail d'administratrice et choisis un mot de passe d'au moins 8 caractères, puis reclique."); return; }
+  say("","Activation…");
+  try{ let user=null; try{ user=(await fbAuth().createUserWithEmailAndPassword(em,pw)).user; }catch(err){ if(err&&err.code==="auth/email-already-in-use") user=(await fbAuth().signInWithEmailAndPassword(em,pw)).user; else throw err; }
+    await enterWithUser(user, false, true); }catch(err){ say("err", authErr(err)); } }
+async function logout(){ if(!confirm("Se déconnecter ?")) return; try{ await fbAuth().signOut(); }catch(e){} try{ localStorage.removeItem("ev_auth_v1"); }catch(e){} location.reload(); }
 $("pw").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
 if($("loginEmail")) $("loginEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
 function togglePw(){ const i=$("pw"), b=$("eyeBtn"); if(!i) return; if(i.type==="password"){ i.type="text"; b.textContent="🙈"; } else { i.type="password"; b.textContent="👁️"; } }
-// Au chargement : si une session est mémorisée, on reconnecte automatiquement (sinon l'écran de connexion reste affiché).
-window.addEventListener("load", ()=>{ tryAutoLogin(); });
+// Au chargement : Firebase retient la session → on rentre directement si la personne est déjà connectée (et a toujours un accès).
+window.addEventListener("load", ()=>{ try{ localStorage.removeItem("ev_auth_v1"); }catch(e){} // l'ancienne mémorisation (qui gardait le code en clair) est effacée
+  if(!fbReady() || typeof firebase==="undefined" || !firebase.auth) return; try{ fbAuth().onAuthStateChanged(u=>{ if(u && !_entered) enterWithUser(u, true, false); }); }catch(e){} });
 
 /* ===================== RÉGLAGES (listes éditables partagées) ===================== */
 const SETTINGS_DEFAULT={
@@ -1618,7 +1630,7 @@ function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seul
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
     <input class="lgName" type="text" placeholder="Nom" value="${escapeHtml(it.name||"")}" style="flex:1;min-width:90px">
     <input class="lgEmail" type="email" placeholder="email" value="${escapeHtml(it.email||"")}" style="flex:1.4;min-width:130px">
-    <input class="lgCode" type="text" placeholder="code perso" value="${escapeHtml(it.code||"")}" style="flex:1;min-width:100px">
+    <input class="lgCode" type="text" placeholder="mot de passe (nouvel accès seulement)" value="" autocomplete="off" style="flex:1;min-width:100px">
     <select class="lgRole" style="flex:1;min-width:130px">${roles.map(r=>`<option value="${r[0]}" ${r[0]===curSel?"selected":""}>${r[1]}</option>`).join("")}</select>
     <button type="button" class="xrow" onclick="this.closest('.lgrow').remove()">✕</button>
     ${loginLinkBadges(it.name, curRole)}
@@ -1660,7 +1672,7 @@ function newPersonCard(){
       <div><label>Prénom</label><input id="npName" type="text" placeholder="Ex : Sarah"></div>
       <div><label>Poste</label><select id="npPoste" onchange="npPosteChange()">${Object.keys(NP_POSTES).map(k=>`<option value="${k}">${NP_POSTES[k].l}</option>`).join("")}</select></div>
       <div><label>Email (connexion) — facultatif</label><input id="npEmail" type="email" placeholder="vide = pas d'accès à l'appli"></div>
-      <div><label>Code perso — facultatif</label><input id="npCode" type="text" placeholder="vide = pas d'accès"></div>
+      <div><label>Mot de passe — facultatif</label><input id="npCode" type="text" autocomplete="off" placeholder="6 caractères min. (vide = pas d'accès)"></div>
       <div><label>% commission</label><input id="npPct" type="text" inputmode="decimal" value="5" placeholder="%"></div>
       <div><label>Fixe € / mois</label><input id="npFixe" type="text" inputmode="numeric" placeholder="0"></div>
     </div>
@@ -1679,7 +1691,8 @@ async function createPerson(){
   let name=g("npName"); const email=g("npEmail").toLowerCase(), code=g("npCode");
   const P=NP_POSTES[g("npPoste")]; if(!P) return;
   if(!name){ say("err","Il me faut au moins le prénom."); return; }
-  if((email&&!code)||(!email&&code)){ say("err","Pour un accès à l'appli il faut l'e-mail ET le code. Laisse les deux vides si la personne n'a pas besoin d'accès."); return; }
+  if((email&&!code)||(!email&&code)){ say("err","Pour un accès à l'appli il faut l'e-mail ET un mot de passe. Laisse les deux vides si la personne n'a pas besoin d'accès."); return; }
+  if(code && code.length<6){ say("err","Mot de passe trop court : 6 caractères minimum."); return; }
   const withLogin=!!(email&&code);
   if(!withLogin && !P.role){ say("err","Ce poste est uniquement un accès à l'appli : il faut un e-mail et un code."); return; }
   const num=v=>Number(String(v||"").replace(",",".").replace(/[^0-9.]/g,""))||0;
@@ -1710,10 +1723,10 @@ async function createPerson(){
     }
     // Liste déroulante des fiches clients (Setter / Closer / Coach) → indispensable pour que ses clients lui soient attribués et que ses commissions tombent
     const lk=roleListKey(P.role); if(lk){ const cur=(Array.isArray(x[lk])?x[lk]:(SETTINGS[lk]||[])).slice(); if(!cur.some(n=>eqName(n,name))){ cur.push(name); payload[lk]=cur; SETTINGS[lk]=cur; done.push("📋 Ajouté·e à la liste des "+(lk==="setters"?"setters":lk==="closers"?"closers":"coachs")+" des fiches clients"); } }
-    if(withLogin){ logins.push({name, email, code, role:P.access}); payload.logins=logins; }
-    await ref.set(payload,{merge:true}); if(withLogin) SETTINGS.logins=logins;
+    let _acct=""; if(withLogin){ _acct=await createAuthUser(email, code); logins.push({name, email, role:P.access}); payload.logins=logins; }
+    await ref.set(payload,{merge:true}); if(withLogin){ SETTINGS.logins=logins; await syncAccess(logins); }
     if(teamChanged) await saveTeamCfg();
-    done.unshift(withLogin?("🔑 Accès créé ("+escapeHtml(email)+")"):"🔒 Pas d'accès à l'appli (personne en interne)");
+    done.unshift(withLogin?("🔑 Accès créé ("+escapeHtml(email)+")"+(_acct==="exists"?" — un compte existait déjà avec cet e-mail : son mot de passe n'a pas changé":"")):"🔒 Pas d'accès à l'appli (personne en interne)");
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
     say("ok","✅ <b>"+escapeHtml(name)+"</b> est créé·e :<br>"+done.join("<br>"));
   }catch(e){ say("err","Erreur : "+escapeHtml(e.message)); }
@@ -1731,13 +1744,30 @@ function peopleBlock(){ const names=[]; const add=n=>{ n=String(n||"").trim(); i
       <span class="v" style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${acc==="admin"?"":`<button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="editPerson(this)">✏️ Modifier</button><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="askRemovePerson(this)">🚪 Sortir</button>`}</span></div>`; }).join("");
   const outRows=outs.map(p=>{ const er=effRate(p,M); const rem=isAppelPerson(p)?("Optin "+frPct(appelPcts(p).optin)+" · Autobook "+frPct(appelPcts(p).auto)):((er.pct?er.pct+" %":"—")+" sur ses clients");
     return `<div class="kv" style="align-items:center;padding:9px 0;border-top:1px solid var(--line);opacity:.85"><span class="k"><b>${escapeHtml(p.name)}</b> <span class="sub2">· ${escapeHtml(p.label||ROLE_LBL[p.role]||"")}</span><br><span class="sub2" style="font-size:11.5px">🔁 récurrent : ${escapeHtml(rem)}</span></span><span class="v"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(p.name)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Arrêter le récurrent</button></span></div>`; }).join("");
+  const legacy=(SETTINGS.logins||[]).filter(l=>l&&l.email&&l.code);
+  const secHtml=(legacy.length||window._secReport)?`<div style="border:1px solid rgba(255,180,71,.55);background:rgba(255,180,71,.08);border-radius:14px;padding:14px;margin:0 0 14px">
+      <div style="font-weight:800;font-size:14px">🔐 Sécurisation — comptes de l'équipe</div>
+      ${legacy.length?`<div class="sub2" style="margin:4px 0 8px">${legacy.length} personne(s) n'ont pas encore leur compte sécurisé : ${escapeHtml(legacy.map(l=>l.name||l.email).join(", "))}. Tant que ce n'est pas fait, elles ne peuvent pas se connecter.</div>
+      <button type="button" class="btn" style="margin-top:0" onclick="migrateAccounts()">Créer leurs comptes maintenant (même e-mail, même mot de passe qu'avant)</button>`:""}
+      ${window._secReport?`<div class="sub2" style="margin-top:8px;white-space:pre-line">${escapeHtml(window._secReport)}</div>`:""}
+      <div id="secMsg" class="msg" style="display:none;margin-top:8px"></div></div>`:"";
   return `<div class="setblock"><h3>👥 Les personnes</h3>
+    ${secHtml}
     ${newPersonCard()}
     <div style="font-weight:800;font-size:13px;margin:4px 0 2px">Actuellement dans l'appli (${names.length})</div>
     ${rows||'<div class="sub2">Personne pour l\'instant.</div>'}
     ${outRows?`<div style="font-weight:800;font-size:13px;margin:16px 0 2px">Sortis de l'équipe — commissions récurrentes gardées (${outs.length})</div>${outRows}`:""}
     <div id="ppMsg" class="msg" style="display:none;margin-top:8px"></div>
     <div class="hint" style="margin-top:8px"><b>✏️ Modifier</b> = changer son poste / rôle, son e-mail ou son code (vider e-mail et code = lui retirer l'accès).<br><b>🚪 Sortir</b> = la personne quitte l'équipe (accès coupé, plus dans l'équipe ni les EOD). Tu choisis : <b>garder ses récurrents</b> (elle continue de toucher son % sur ses clients, sans fixe) ou <b>tout arrêter</b>. Dans les deux cas le mois en cours et tout le passé ne changent pas, et elle n'apparaît plus en Finance les mois où elle touche 0 €.</div></div>`; }
+// 🔐 Migration (une seule fois) : crée le compte sécurisé de chaque personne avec son e-mail et son ancien code comme mot de passe, puis EFFACE les codes de la base.
+async function migrateAccounts(){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } if(!fbReady()) return; initFirebase(); const m=$("secMsg"); if(m){ m.className="msg"; m.style.display="block"; m.textContent="Création des comptes…"; }
+  try{ const ref=db.collection("setter_stats").doc(SETTINGS_DOC); const x=((await ref.get()).data())||{}; const logins=(Array.isArray(x.logins)?x.logins:[]).map(l=>Object.assign({},l)); const out=[];
+    for(const l of logins){ const em=String(l.email||"").trim().toLowerCase(); if(!em||!l.code) continue; const code=String(l.code); const pw=code.length>=6?code:(code+"000000").slice(0,6);
+      try{ const r=await createAuthUser(em,pw); out.push("• "+(l.name||em)+" : "+(r==="exists"?"un compte existait déjà (mot de passe inchangé)":(pw===code?"compte créé — même mot de passe qu'avant":"compte créé — son ancien code faisait moins de 6 caractères : mot de passe = l'ancien code complété par des 0 jusqu'à 6 caractères"))); l.email=em; delete l.code; }
+      catch(e){ out.push("• "+(l.name||em)+" : ⚠️ pas créé — "+authErr(e)); } }
+    await ref.set({isSettings:true, logins},{merge:true}); SETTINGS.logins=logins; await syncAccess(logins);
+    window._secReport="Résultat :\n"+(out.join("\n")||"Rien à faire.")+"\n\nLes anciens codes ont été effacés de la base. Chacun peut changer son mot de passe avec « Mot de passe oublié ? » sur l'écran de connexion.";
+    renderSettings(); }catch(e){ if(m){ m.className="msg err"; m.textContent="Erreur : "+(e&&e.code?authErr(e):e.message); } } }
 /* ✏️ MODIFIER le rôle et l'accès d'une personne, au même endroit : son poste (donc son EOD et sa règle de rému), son e-mail et son code.
    Vider e-mail + code = lui retirer l'accès à l'appli (elle reste dans l'équipe et la paie). Ses % et son fixe ne sont pas touchés. */
 function personPosteKey(name){ const lg=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,name)); const acc=lg?normAccess(lg.role):""; if(acc==="manager"||acc==="finance"||acc==="hos") return acc;
@@ -1750,15 +1780,18 @@ function editPerson(btn){ const n=btn.getAttribute("data-n"); const row=btn.clos
     <div class="payin">
       <div><label>Poste / rôle</label><select class="peP">${cur?"":'<option value="">— inchangé —</option>'}${Object.keys(NP_POSTES).map(k=>`<option value="${k}" ${k===cur?"selected":""}>${NP_POSTES[k].l}</option>`).join("")}</select></div>
       <div><label>E-mail de connexion</label><input class="peE" type="email" value="${escapeHtml(lg.email||"")}" placeholder="vide = pas d'accès"></div>
-      <div><label>Code perso</label><input class="peC" type="text" value="${escapeHtml(lg.code||"")}" placeholder="vide = pas d'accès"></div>
+      <div><label>Mot de passe (pour créer l'accès)</label><input class="peC" type="text" value="" autocomplete="off" placeholder="6 car. min. — vide si l'accès existe déjà"></div>
     </div>
-    <div class="hint" style="margin-top:6px">Le poste décide de ce que la personne voit et de son EOD. Vider l'e-mail et le code lui retire l'accès à l'appli. Ses % et son fixe ne changent pas ici.</div>
+    <div class="hint" style="margin-top:6px">Le poste décide de ce que la personne voit et de son EOD. Vider l'e-mail lui retire l'accès à l'appli. Ses % et son fixe ne changent pas ici.${lg.email?` Mot de passe perdu ? <a href="#" style="color:inherit;text-decoration:underline" onclick="(async function(a){ if(await sendReset('${escapeHtml(String(lg.email).replace(/'/g,""))}')) a.textContent='e-mail envoyé ✓'; })(this);return false">lui envoyer un e-mail pour en choisir un nouveau</a>.`:""}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" style="width:auto;margin:0" onclick="savePersonEdit(this)">Enregistrer</button><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="this.closest('.ppEdit').remove()">Annuler</button></div>
     <div class="peMsg msg" style="display:none;margin-top:8px"></div></div>`); }
 async function savePersonEdit(btn){ if(!isAdmin()){ alert("Réservé à l'admin."); return; } const box=btn.closest(".ppEdit"); if(!box) return; const name=box.getAttribute("data-n");
   const key=box.querySelector(".peP").value, P=NP_POSTES[key]||null; const email=String(box.querySelector(".peE").value||"").trim().toLowerCase(), code=String(box.querySelector(".peC").value||"").trim();
   const say=(c,t)=>{ const m=box.querySelector(".peMsg"); m.className="peMsg msg "+c; m.style.display="block"; m.textContent=t; };
-  if((email&&!code)||(!email&&code)){ say("err","Pour un accès il faut l'e-mail ET le code (ou laisse les deux vides pour retirer l'accès)."); return; }
+  const _prev=(SETTINGS.logins||[]).find(l=>l&&eqName(l.name,name)); const _same=!!(_prev && String(_prev.email||"").trim().toLowerCase()===email);
+  if(!email&&code){ say("err","Il manque l'e-mail."); return; }
+  if(email&&!_same&&!code){ say("err","Nouvel accès : choisis aussi un mot de passe (6 caractères minimum)."); return; }
+  if(code&&code.length<6){ say("err","Mot de passe trop court : 6 caractères minimum."); return; }
   if(P && !P.role && !email){ say("err","Ce rôle est uniquement un accès à l'appli : il faut un e-mail et un code."); return; }
   if(!fbReady()){ say("err","Backend non connecté."); return; } initFirebase(); say("","Enregistrement…");
   try{
@@ -1766,7 +1799,10 @@ async function savePersonEdit(btn){ if(!isAdmin()){ alert("Réservé à l'admin.
     let logins=(Array.isArray(x.logins)?x.logins:(SETTINGS.logins||[])).slice(); const li=logins.findIndex(l=>l&&l.name&&eqName(l.name,name));
     if(email && logins.some((l,i)=>i!==li&&l&&String(l.email||"").trim().toLowerCase()===email)){ say("err","Cet e-mail est déjà utilisé par quelqu'un d'autre."); return; }
     const prevAcc=li>=0?logins[li].role:"";
-    if(email){ const acc=P?P.access:(prevAcc||"setter"); if(li>=0) logins[li]=Object.assign({},logins[li],{email,code,role:acc}); else logins.push({name,email,code,role:acc}); }
+    let _acct="";
+    if(email){ const acc=P?P.access:(prevAcc||"setter"); const base=li>=0?Object.assign({},logins[li]):{name}; base.email=email; base.role=acc; if(code||!_same) delete base.code;
+      if(code) _acct=await createAuthUser(email, code);
+      if(li>=0) logins[li]=base; else logins.push(base); }
     else if(li>=0) logins.splice(li,1);
     const upd={isSettings:true, logins}; let teamChanged=false;
     if(P){ await loadTeamCfg(); const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,name));
@@ -1780,10 +1816,11 @@ async function savePersonEdit(btn){ if(!isAdmin()){ alert("Réservé à l'admin.
       else if(tm && !tm.archived){ tm.archived=true; tm.hidden=true; teamChanged=true; } // rôle « accès seul » (manager, montants) : plus d'EOD à remplir
     }
     await ref.set(upd,{merge:true}); SETTINGS.logins=logins; if(upd.payList) SETTINGS.payList=upd.payList; ["setters","closers","coachs"].forEach(k=>{ if(upd[k]) SETTINGS[k]=upd[k]; });
+    await syncAccess(logins);
     if(teamChanged) await saveTeamCfg();
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
-    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" mis·e à jour"+(P?" : "+P.l:"")+(email?" · accès actif":" · sans accès à l'appli")+"."; }
-  }catch(e){ say("err","Erreur : "+e.message); } }
+    const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+" mis·e à jour"+(P?" : "+P.l:"")+(email?" · accès actif":" · sans accès à l'appli")+"."+(_acct==="exists"?" Un compte existait déjà avec cet e-mail : son mot de passe n'a pas changé (utilise « lui envoyer un e-mail » pour le changer).":""); }
+  }catch(e){ say("err","Erreur : "+(e&&e.code?authErr(e):e.message)); } }
 // 2 façons de sortir quelqu'un : en gardant ses commissions récurrentes (il continue de toucher son % sur ses clients, sans fixe), ou en arrêtant tout.
 function askRemovePerson(btn){ const n=btn.getAttribute("data-n"); const cell=btn.parentNode; if(!cell) return;
   cell.innerHTML=`<span style="display:inline-flex;flex-direction:column;gap:6px;align-items:stretch"><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),true)">🔁 Sortir, garder ses récurrents</button><button type="button" class="btn ghost sm" style="width:auto;margin:0;white-space:nowrap;border-color:rgba(255,90,77,.45);color:#ff9a90" data-n="${escapeHtml(n)}" onclick="removePerson(this.getAttribute('data-n'),false)">⛔ Sortir, tout arrêter</button><button type="button" class="btn ghost sm" style="width:auto;margin:0" onclick="renderSettings()">Annuler</button></span>`; }
@@ -1807,7 +1844,7 @@ async function removePerson(name, keepRec){ if(!isAdmin()){ alert("Réservé à 
       return o; });
     const upd={isSettings:true, logins, payList:pl};
     ["setters","closers"].forEach(k=>{ const cur=Array.isArray(x[k])?x[k]:(SETTINGS[k]||[]); const nx=cur.filter(n=>!eqName(n,name)); if(nx.length!==cur.length){ upd[k]=nx; SETTINGS[k]=nx; } });
-    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl;
+    await ref.set(upd,{merge:true}); SETTINGS.logins=logins; SETTINGS.payList=pl; await syncAccess(logins);
     await loadTeamCfg(); let t=false; (CONFIG.TEAM||[]).forEach(m=>{ if(eqName(m.name,name) && !(m.archived&&m.hidden)){ m.archived=true; m.hidden=true; t=true; } }); if(t) await saveTeamCfg();
     renderSettings(); try{ rebuildMemberSelect(); }catch(e){} try{ if($("teamManage")) renderTeamManage(); }catch(e){}
     const m=$("ppMsg"); if(m){ m.className="msg ok"; m.style.display="block"; m.textContent="✅ "+name+(keepRec?" est sorti·e : accès coupé, retiré·e de l'équipe, commissions récurrentes conservées.":" est sorti·e : accès coupé, retiré·e de l'équipe et des rémunérations (mois en cours conservé)."); }
@@ -1870,14 +1907,14 @@ function renderSettings(){
   html+=`<div class="setblock"><h3>🔑 Identifiants — e-mail, code, accès</h3>
     <div id="loginBox">${lg}</div>
     <button type="button" class="addrow" onclick="addLogin()">+ Ajouter un identifiant seul (à la main)</button>
-    <div class="hint"><b>Le plus simple : le cadre vert « Nouvelle personne »</b> — une seule saisie crée l'identifiant, l'ajoute à l'équipe (EOD) et crée sa rémunération. Sous chaque identifiant tu vois s'il est bien rattaché (✅ Équipe + EOD · 💶 Rému). Si tu ajoutes un identifiant à la main, il est rattaché à l'équipe et à la paie tout seul à l'enregistrement.<br>Chaque personne se connecte avec son <b>email + son code perso</b>. Choisis son <b>rôle</b> :<br>
+    <div class="hint"><b>Le plus simple : le cadre vert « Nouvelle personne »</b> — une seule saisie crée l'identifiant, l'ajoute à l'équipe (EOD) et crée sa rémunération. Sous chaque identifiant tu vois s'il est bien rattaché (✅ Équipe + EOD · 💶 Rému). Si tu ajoutes un identifiant à la main, il est rattaché à l'équipe et à la paie tout seul à l'enregistrement.<br>Chaque personne se connecte avec son <b>e-mail + son mot de passe</b> (compte sécurisé : le mot de passe n'est stocké nulle part dans l'appli). Choisis son <b>rôle</b> :<br>
       • <b>Setter</b> → EOD seulement.<br>
       • <b>Closer</b> → EOD + Clients.<br>
       • <b>Coach</b> → EOD + Clients + Coaching + Impayés + Immersive.<br>
       • <b>Head of Sales</b> → tous ses onglets habituels (EOD, Équipe, Objectifs, Coaching, Impayés, Immersive, Clients) + la <b>Finance</b>, le tout <b>en lecture seule</b>. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS ta rému COO, la marge nette, les Comptes Dubaï ni les Réglages.<br>
       • <b>Montants seuls</b> → UNIQUEMENT le tableau des encaissements, en lecture seule (si tu veux quelqu'un qui ne voit QUE ça).<br>
       • <b>Admin (Léa)</b> → tout.<br>
-      Finance, Comptes (Dubai) et Réglages restent réservés à toi (Admin) uniquement. Quand quelqu'un part, supprime sa ligne. Le code maître admin reste en secours.</div></div></details>`;
+      Finance, Comptes (Dubai) et Réglages restent réservés à toi (Admin) uniquement. Quand quelqu'un part, utilise « 🚪 Sortir » : son accès est coupé immédiatement.</div></div></details>`;
   box.innerHTML=html;
   renderRepairList();
   renderNameCheck();
@@ -1939,7 +1976,9 @@ async function saveSettings(){
   SET_KEYS.forEach(k=>{ SETTINGS[k]=[...document.querySelectorAll(`#settingsBox .li-${k} input`)].map(i=>i.value.trim()).filter(Boolean); });
   SETTINGS.offers=[...document.querySelectorAll('#offerBox .offrow')].map(r=>({emoji:(r.querySelector('.ofEmoji').value||"").trim(), name:r.querySelector('.ofName').value.trim(), price:Number(r.querySelector('.ofPrice').value)||0, months:Number(r.querySelector('.ofMonths').value)||0, sessions:Number(r.querySelector('.ofSess').value)||0, illim:!!(r.querySelector('.ofIllim')&&r.querySelector('.ofIllim').checked)})).filter(x=>x.name);
   SETTINGS.setterGoals=[...document.querySelectorAll('#goalBox .goalrow')].map(r=>({who:r.querySelector('.glWho').value, label:r.querySelector('.glLabel').value.trim(), key:r.querySelector('.glKey').value, target:Number(r.querySelector('.glTarget').value)||0})).filter(x=>x.label);
-  const _gl=[...document.querySelectorAll('#loginBox .lgrow')].map(r=>({name:r.querySelector('.lgName').value.trim(), email:(r.querySelector('.lgEmail').value||"").trim().toLowerCase(), code:(r.querySelector('.lgCode').value||"").trim(), role:String(r.querySelector('.lgRole').value||"").split(":")[0], _chan:String(r.querySelector('.lgRole').value||"").split(":")[1]||""})).filter(x=>x.email&&x.code);
+  const _gl=[...document.querySelectorAll('#loginBox .lgrow')].map(r=>({name:r.querySelector('.lgName').value.trim(), email:(r.querySelector('.lgEmail').value||"").trim().toLowerCase(), _pw:(r.querySelector('.lgCode').value||"").trim(), role:String(r.querySelector('.lgRole').value||"").split(":")[0], _chan:String(r.querySelector('.lgRole').value||"").split(":")[1]||""})).filter(x=>x.email);
+  _gl.forEach(x=>{ const o=(SETTINGS.logins||[]).find(l=>l&&String(l.email||"").trim().toLowerCase()===x.email); if(o&&o.code&&!x._pw) x.code=o.code; }); // ancien code gardé seulement tant que le compte sécurisé n'a pas été créé (migration)
+  const _newAcc=_gl.filter(x=>x._pw).map(x=>({email:x.email,pw:x._pw,name:x.name}));
   // 🛡️ ANTI-ÉCRASEMENT : on ne remplace la liste d'identifiants QUE s'il y a au moins une ligne. Une liste vide (Firebase pas encore chargé, ou tout supprimé par erreur) ne peut PLUS écraser les identifiants existants.
   const _loginsEmpty=(_gl.length===0);
   if(!_loginsEmpty) SETTINGS.logins=_gl;
@@ -1989,13 +2028,17 @@ async function saveSettings(){
       if(l.role==="setter" && tm.role==="setter" && !tm.archived){ const want=l._chan==="linkedin"?"linkedin":l._chan==="appel"?"appel":"insta"; if(memberChannel(tm)!==want){ tm.title=_chanTitle[l._chan||""]; _teamTouched=true; } }
       return; }
     const title=l.role==="setter"?_chanTitle[l._chan||""]:(ROLE_LABEL[l.role]||"Membre"); CONFIG.TEAM.push({name:l.name, title, role:l.role}); ensureInPayList(l.name, l.role, title); { const lk=roleListKey(l.role); if(lk){ SETTINGS[lk]=(SETTINGS[lk]||[]).slice(); if(!SETTINGS[lk].some(x=>eqName(x,l.name))) SETTINGS[lk].push(l.name); } } _linked.push(l.name); _teamTouched=true; }); }
-  _gl.forEach(l=>{ delete l._chan; });
+  _gl.forEach(l=>{ delete l._chan; delete l._pw; });
+  { const bad=_newAcc.find(a=>a.pw.length<6); if(bad){ alert("Mot de passe trop court pour "+(bad.name||bad.email)+" : 6 caractères minimum."); return; } }
   const m=$("settingsMsg"); m.className="msg"; m.style.display="block"; m.textContent="Enregistrement…";
   if(_teamTouched){ await saveTeamCfg(); try{ rebuildMemberSelect(); }catch(e){} }
   const _payload={isSettings:true, ...SETTINGS};
   if(_loginsEmpty) delete _payload.logins; // liste vide → on NE touche PAS aux identifiants déjà en base (merge les conserve)
   try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set(_payload,{merge:true});
-    m.className="msg ok"; m.textContent="Réglages enregistrés ✓"+(_loginsEmpty?" (identifiants existants conservés)":"")+" — visibles par toute l'équipe."+(_linked.length?" 🔗 Rattaché(s) automatiquement à l'équipe + paie : "+_linked.join(", ")+".":""); renderSettings(); }
+    let _accMsg=""; for(const a of _newAcc){ try{ const r=await createAuthUser(a.email,a.pw); _accMsg+=" 🔐 "+(a.name||a.email)+(r==="exists"?" : compte déjà existant (mot de passe inchangé).":" : compte créé."); }catch(e){ _accMsg+=" ⚠️ "+(a.name||a.email)+" : "+authErr(e); } }
+    if(!_loginsEmpty) await syncAccess(SETTINGS.logins);
+    window._saveAccMsg=_accMsg;
+    m.className="msg ok"; m.textContent="Réglages enregistrés ✓"+(_loginsEmpty?" (identifiants existants conservés)":"")+" — visibles par toute l'équipe."+(_linked.length?" 🔗 Rattaché(s) automatiquement à l'équipe + paie : "+_linked.join(", ")+".":"")+(window._saveAccMsg||""); renderSettings(); }
   catch(e){ m.className="msg err"; m.textContent="Erreur : "+e.message; }
 }
 
@@ -2648,12 +2691,12 @@ async function restoreLoginsOnly(){
   let data; try{ data=JSON.parse(await f.text()); }catch(e){ m.className="msg err"; m.style.display="block"; m.textContent="Fichier JSON invalide."; return; }
   const ss=Array.isArray(data.setter_stats)?data.setter_stats:[];
   const cfg=ss.find(x=>x && (x.id===SETTINGS_DOC || x.isSettings) && Array.isArray(x.logins));
-  const logins=(cfg&&Array.isArray(cfg.logins))?cfg.logins.filter(l=>l&&l.email&&l.code):[];
+  const logins=(cfg&&Array.isArray(cfg.logins))?cfg.logins.filter(l=>l&&l.email):[];
   if(!logins.length){ m.className="msg err"; m.style.display="block"; m.textContent="Aucun identifiant trouvé dans cette sauvegarde."; return; }
   if(!confirm(`Restaurer UNIQUEMENT les ${logins.length} identifiant(s) ?\n\nÇa ne touche PAS aux clients, à la finance, ni au reste. Continuer ?`)) return;
   if(!fbReady()){ m.className="msg err"; m.textContent="Backend non connecté."; return; } initFirebase();
   m.className="msg"; m.style.display="block"; m.textContent="Restauration des identifiants…";
-  try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, logins},{merge:true}); SETTINGS.logins=logins; renderSettings();
+  try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, logins},{merge:true}); SETTINGS.logins=logins; await syncAccess(logins); renderSettings();
     m.className="msg ok"; m.textContent=logins.length+" identifiant(s) restauré(s) ✓ — rien d'autre n'a été touché."; }
   catch(e){ m.className="msg err"; m.textContent="Erreur : "+e.message; }
 }
