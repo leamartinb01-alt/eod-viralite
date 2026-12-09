@@ -635,6 +635,16 @@
   .lg-scene{position:absolute; left:0; right:0; bottom:0; height:clamp(150px,30vh,260px); opacity:.96}
   .lg-art .lg-word,.lg-art .lg-tag{z-index:1} .lg-art{padding-bottom:calc(clamp(150px,30vh,260px) + 26px)}
   @media(max-width:860px){ .lg-scene{height:120px} .lg-art{padding-bottom:132px; justify-content:flex-start} }
+
+  /* ===== Accueil de l'équipe : liste « à faire » ===== */
+  .mh-row{display:flex; align-items:center; gap:12px; padding:13px 2px; border-top:1px solid var(--line2); cursor:pointer}
+  .mh-row:first-of-type{border-top:0}
+  .mh-ck{flex:0 0 auto; width:24px; height:24px; border-radius:8px; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0b0b0e}
+  .mh-row.ok .mh-ck{background:#34c759; border-color:#34c759} .mh-row.ok .mh-tx b{opacity:.6; text-decoration:line-through; text-decoration-color:rgba(255,255,255,.3)}
+  .mh-row.ur .mh-ck{border-color:#ff5a4d; box-shadow:0 0 0 4px rgba(255,90,77,.14)} .mh-row.ur .mh-tx b{color:#ff9a90}
+  .mh-tx{flex:1; font-size:14.5px; line-height:1.35} .mh-go{flex:0 0 auto; font-size:12.5px; font-weight:700; color:#ffb27a; white-space:nowrap}
+  .mh-row:hover .mh-go{text-decoration:underline}
+  @media(max-width:760px){ .gm[style]{grid-template-columns:1fr!important} }
 </style>
 </head>
 <body>
@@ -663,7 +673,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 09/12/2026 o -->
+<!-- build 09/12/2026 q -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -896,7 +906,16 @@
       <h2>Appels réservés</h2>
       <p class="sub2">Tous les appels iClosed, à venir et passés, avec la source, les infos du lead et le résultat. Un appel récent sans résultat s'affiche en rouge, en haut. Seuls les appels annulés sortent de la liste.</p>
       <input id="ldSearch" class="srch" placeholder="Rechercher un nom, un closer, un setter…" oninput="renderLeads()">
+      <div class="filters" style="margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+        <select id="ldMonth" onchange="renderLeads()"><option value="">Tous les mois</option></select>
+        <select id="ldCloser" onchange="renderLeads()"><option value="">Tous les closers</option></select>
+        <select id="ldSrc" onchange="renderLeads()"><option value="">Toutes les sources</option></select>
+        <select id="ldOut" onchange="renderLeads()"><option value="">Tous les résultats</option></select>
+        <input id="ldFrom" type="date" title="Du" onchange="renderLeads()">
+        <input id="ldTo" type="date" title="Au" onchange="renderLeads()">
+      </div>
       <div id="ldChips" class="azbar"></div>
+      <div id="ldInfo" class="sub2" style="margin-top:6px"></div>
     </div>
     <div id="leadsList"></div>
   </div>
@@ -1403,11 +1422,11 @@ function aggCalls(eods){ const o={calls:0,noshow:0,showup:0,close:0,bySetter:{Il
    5 accès. Chacun ne voit QUE les onglets listés ci-dessous. Finance/paie, Comptes (Dubai) et Réglages = Léa (admin) UNIQUEMENT. */
 let ACCESS="setter";
 const ACCESS_TABS={
-  setter: ["form"],                                                           // EOD seulement
-  closer: ["form","clients"],                                                 // EOD + Clients (Impayés & Immersive retirés — pas besoin)
-  coach:  ["form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
-  hos:    ["form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
-  manager:["analytics"], // Manager du pôle setting : UNIQUEMENT ses setters (taux + leurs EOD + son récap), lecture seule. Rien sur les closers, les clients ni l'argent.
+  setter: ["home","form"],                                                           // EOD seulement
+  closer: ["home","form","clients"],                                                 // EOD + Clients (Impayés & Immersive retirés — pas besoin)
+  coach:  ["home","form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
+  hos:    ["home","form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
+  manager:["home","analytics"], // Manager du pôle setting : UNIQUEMENT ses setters (taux + leurs EOD + son récap), lecture seule. Rien sur les closers, les clients ni l'argent.
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
   admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads"], // Léa : tout (onglet Objectifs retiré) + Leads iClosed
 };
@@ -4036,6 +4055,7 @@ async function setAck(key,val,scope){ if(!fbReady()) return; initFirebase();
   catch(e){ alert("Erreur : "+e.message); } }
 /* ===================== 🏠 ACCUEIL (admin) : les warnings des coachs + ce qu'il y a à voir aujourd'hui ===================== */
 async function loadHome(){ const box=$("homeBox"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
+  if(!isAdmin()) return loadMyHome(); // l'équipe a son propre accueil : « ce que j'ai à faire aujourd'hui »
   if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
   try{ const snap=await db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get(); EODS=snap.docs.map(d=>({id:d.id,...d.data()})); }catch(e){}
   try{ const ss=await db.collection("setter_stats").get(); const W={}, A={}; let w=false,a=false; ss.docs.forEach(d=>{ const x=d.data(); if(x.isWarnCfg&&x.map){ Object.assign(W,x.map); w=true; } if(x.isAckCfg&&x.map){ Object.assign(A,x.map); a=true; } }); if(w) WARNS=W; if(a) ACKS=A; }catch(e){}
@@ -4044,16 +4064,76 @@ async function loadHome(){ const box=$("homeBox"); if(!box) return; if(!fbReady(
   renderHome(); }
 async function homeWarn(key,status,note){ if(!fbReady())return; initFirebase(); WARNS[key]={status:status||"", note:String(note||"").trim()};
   try{ await db.collection("setter_stats").doc("cfg_warns").set({isWarnCfg:true,map:WARNS},{merge:true}); renderHome(); }catch(e){ alert("Erreur : "+e.message); } }
+/* ===================== ACCUEIL DE L'ÉQUIPE : « ce que j'ai à faire aujourd'hui » =====================
+   Chaque personne ne charge que ce que son rôle a le droit de lire (ses EOD, ses follow-ups, les clients pour closer/coach). */
+let MYHOME={fu:[]};
+async function loadMyHome(){ const box=$("homeBox"); if(!box) return; if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
+  try{ const s=await eodQueryForMe(1000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); }catch(e){}
+  MYHOME.leads=[]; if(ACCESS==="closer"||ACCESS==="hos"){ try{ const ls=await db.collection("lead_events").get(); MYHOME.leads=leadBuild(ls.docs.map(d=>d.data())); }catch(e){} }
+  MYHOME.fu=[]; if(["closer","setter","hos"].indexOf(ACCESS)>=0 && LOGIN_NAME){ try{ const d=await db.collection("setter_stats").doc("FU_"+LOGIN_NAME).get(); if(d.exists&&Array.isArray(d.data().list)) MYHOME.fu=d.data().list; }catch(e){} }
+  if(canView("clients")||canView("coaching")){ try{ const cs=await db.collection("clients").get(); CLIENTS=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){} }
+  renderMyHome(); }
+function renderMyHome(){ const box=$("homeBox"); if(!box) return; const esc=escapeHtml, t=todayStr(), me=(LOGIN_NAME||"").trim(); const first=(me.split(" ")[0])||"";
+  const hello=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const role=(member(me)||{}).role||ACCESS; const exp=d=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?role==="closer":true); };
+  const sent=d=>(EODS||[]).some(x=>x.report_date===d && eqName(x.member,me));
+  const tasks=[]; const T=(done,title,sub,tab,urgent)=>tasks.push({done,title,sub:sub||"",tab,urgent:!!urgent});
+  // 1) Mon EOD
+  if(canView("form")){ let yd=addDaysISO(t,-1); while(!exp(yd) && yd>addDaysISO(t,-4)) yd=addDaysISO(yd,-1);
+    if(exp(yd) && !sent(yd)) T(false,"Rattraper mon EOD de "+dayLabel(yd),"Il n'a pas été envoyé.","form",true);
+    if(exp(t)) T(sent(t),"Envoyer mon EOD du jour",sent(t)?"C'est fait, merci.":"À remplir avant de terminer ta journée.","form"); }
+  // 1 bis) Closer : mes appels iClosed passés sans résultat → à remplir sur iClosed ; et mes appels du jour
+  let myCalls=[], myToday=[];
+  if(ACCESS==="closer"){ const mineL=(MYHOME.leads||[]).filter(L=>leadIsMine(L,me)); myCalls=mineL.filter(L=>leadState(L).k==="todo").sort((a,b)=>String(a.start||"").localeCompare(String(b.start||"")));
+    myToday=mineL.filter(L=>leadState(L).k==="up" && L.start && ymdLocal(new Date(L.start))===t).sort((a,b)=>String(a.start||"").localeCompare(String(b.start||"")));
+    if(myCalls.length) T(false,myCalls.length+" résultat"+(myCalls.length>1?"s":"")+" d'appel à remplir sur iClosed",myCalls.slice(0,6).map(L=>esc(leadName(L))+" ("+esc(leadWhen(L))+")").join(" · ")+(myCalls.length>6?" … +"+(myCalls.length-6):""),"@iclosed",true);
+    else if(mineL.length) T(true,"Tous mes appels ont leur résultat sur iClosed","","@iclosed");
+    if(myToday.length) T(false,myToday.length+" appel"+(myToday.length>1?"s":"")+" aujourd'hui",myToday.map(L=>esc(leadWhen(L).replace(/^.* /,""))+" "+esc(leadName(L))).join(" · "),"@iclosed"); }
+  // 2) Mes follow-ups (closer / setter)
+  if(["closer","setter","hos"].indexOf(ACCESS)>=0){ const due=(MYHOME.fu||[]).filter(f=>f&&!f.done&&f.date&&f.date<=t), late=due.filter(f=>f.date<t), soon=(MYHOME.fu||[]).filter(f=>f&&!f.done&&f.date&&f.date>t&&f.date<=addDaysISO(t,3));
+    if(due.length) T(false,due.length+" follow-up"+(due.length>1?"s":"")+" à faire aujourd'hui",due.slice(0,6).map(f=>esc(f.prospect||"")).join(", ")+(due.length>6?" …":"")+(late.length?" · "+late.length+" en retard":""),"form",late.length>0);
+    else if((MYHOME.fu||[]).some(f=>f&&!f.done)) T(true,"Aucun follow-up à faire aujourd'hui",soon.length?"Prochains : "+soon.slice(0,4).map(f=>esc(f.prospect||"")).join(", "):"","form"); }
+  // 3) Coach : mes élèves
+  if(ACCESS==="coach"){ const mine=(CLIENTS||[]).filter(isSuivi).filter(c=>coachesOf(c).some(n=>eqName(n,me)));
+    let lateEd=[], lateAn=[], ups=[]; mine.forEach(c=>{ try{ if(editoStatus(c).code==="late") lateEd.push(c); }catch(e){} try{ if(analyseDueCount(c)>analyseDone(c)) lateAn.push(c); }catch(e){} try{ const d=daysDiff(t,endDate(c)); if(!c.upsell && d!=null && d<=10) ups.push(c); }catch(e){} });
+    const nm=c=>esc(((c.nom||"")+" "+(c.prenom||"")).trim()); const lst=a=>a.slice(0,6).map(nm).join(", ")+(a.length>6?" … +"+(a.length-6):"");
+    T(lateEd.length===0,lateEd.length?lateEd.length+" calendrier"+(lateEd.length>1?"s":"")+" éditorial en retard":"Calendriers éditoriaux à jour",lateEd.length?lst(lateEd):"","coaching",lateEd.length>0);
+    T(lateAn.length===0,lateAn.length?lateAn.length+" analyse"+(lateAn.length>1?"s":"")+" de quinzaine à faire":"Analyses de quinzaine à jour",lateAn.length?lst(lateAn):"","coaching");
+    if(ups.length) T(false,ups.length+" upsell"+(ups.length>1?"s":"")+" à préparer","Fin de contrat dans 10 jours ou dépassée : "+lst(ups),"coaching"); }
+  // 4) Manager / Head of Sales : les EOD de l'équipe
+  if(ACCESS==="manager"||ACCESS==="hos"){ const team=teamActive().filter(m=>ACCESS==="hos"?true:m.role==="setter"); let yd=addDaysISO(t,-1); if(new Date(yd+"T12:00:00").getDay()===0) yd=addDaysISO(t,-2);
+    const expM=(m,d)=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?m.role==="closer":true); };
+    const miss=team.filter(m=>expM(m,yd) && !(EODS||[]).some(x=>x.report_date===yd && eqName(x.member,m.name))).map(m=>m.name);
+    T(miss.length===0,miss.length?"EOD manquants — "+dayLabel(yd):"Tous les EOD de "+dayLabel(yd)+" sont remplis",miss.length?esc(miss.join(", ")):"",ACCESS==="hos"?"team":"analytics",miss.length>0); }
+  const done=tasks.filter(x=>x.done).length, score=tasks.length?Math.round(done/tasks.length*100):100, C=2*Math.PI*30, scol=score===100?"#34c759":(score>=50?"#ffcf7a":"#ff7a6b");
+  let streak=0; try{ streak=_streakDays(me)||0; }catch(e){}
+  // Mes chiffres du mois (depuis mes EOD)
+  const M=monthStr(), mine=(EODS||[]).filter(x=>(x.report_date||"").slice(0,7)===M && eqName(x.member,me)); const P=(x,k)=>Number(x.payload&&x.payload[k])||0; const pc=(a,b)=>b?Math.round(a/b*100)+" %":"—"; let kpis="";
+  const kp=(l,v,sub)=>`<div class="box"><div class="n grad-text">${v}</div><div class="l">${l}</div>${sub?`<div class="sub2" style="margin-top:2px;font-size:11.5px">${sub}</div>`:""}</div>`;
+  try{ if(ACCESS==="closer"){ const G=netOf(prospectStatuses(mine)); kpis=kp("Mon closing du mois",G.pct==null?"—":G.pct+" %",(G.sale||0)+" vente"+((G.sale||0)>1?"s":"")+" / "+(G.base||0)+" calls décidés")+kp("Présence",(G.pres||0)+" %",(G.shows||0)+" show · "+(G.noshow||0)+" no-show")+kp("EOD envoyés ce mois",mine.length); }
+    else if(ACCESS==="setter"){ let conv=0,rep=0,rdv=0; mine.forEach(x=>{ conv+=P(x,"contacted"); rep+=P(x,"replies"); rdv+=P(x,"calls_booked")||bookedArr(x).length; }); kpis=kp("RDV pris ce mois",rdv)+(conv?kp("Opening rate",pc(rep,conv),rep+" réponses / "+conv+" conv")+kp("Setting rate",pc(rdv,conv),rdv+" RDV / "+conv+" conv"):kp("EOD envoyés ce mois",mine.length)); }
+    else if(ACCESS==="coach"){ const n=(CLIENTS||[]).filter(isSuivi).filter(c=>coachesOf(c).some(x=>eqName(x,me))).length; kpis=kp("Mes élèves suivis",n)+kp("EOD envoyés ce mois",mine.length); } }catch(e){}
+  const row=x=>`<div class="mh-row${x.done?' ok':''}${x.urgent&&!x.done?' ur':''}" onclick="${x.tab==='@iclosed'?"window.open('https://app.iclosed.io/app/ai-scheduler/scheduled-events','_blank','noopener')":"show('"+x.tab+"')"}"><span class="mh-ck">${x.done?"✓":""}</span><span class="mh-tx"><b>${x.title}</b>${x.sub?`<br><span class="sub2" style="font-size:12.5px">${x.sub}</span>`:""}</span><span class="mh-go">${x.done?"":(x.tab==="@iclosed"?"Ouvrir iClosed →":"Y aller →")}</span></div>`;
+  const todo=tasks.filter(x=>!x.done), ok=tasks.filter(x=>x.done);
+  box.innerHTML=`<div class="hero hero-${seasonNow()}">${sceneSvg()}<div class="hero-t"><div class="hero-h">Bonjour ${esc(first)}</div><div class="hero-d">${esc(hello)}</div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${isXmas()?"Noël":SEASON_LBL[seasonNow()]}</span></div></div>
+    <div class="gm" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div><div class="gm-t">Ma journée</div><div class="gm-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="var(--line)"/><circle cx="37" cy="37" r="30" stroke="${scol}" stroke-dasharray="${(C*score/100).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="gm-big" style="margin:0;color:${scol}">${score}<span style="font-size:15px"> %</span></div><div class="gm-s">${todo.length?todo.length+" chose"+(todo.length>1?"s":"")+" à faire":"Tout est fait pour aujourd'hui."}</div></div></div></div>
+      ${canView("form")?`<div><div class="gm-t">Ma série d'EOD</div><div class="gm-big">${streak} <span style="font-size:15px;color:var(--muted)">jour${streak>1?"s":""} d'affilée</span></div><div class="gm-dots">${Array.from({length:10},(_,i)=>`<b class="${i<Math.min(streak,10)?'on':''}"></b>`).join("")}</div></div>`:`<div><div class="gm-t">Équipe</div><div class="gm-s" style="margin-top:10px">Tu suis les EOD de ton pôle.</div></div>`}
+    </div>
+    <div class="card"><div class="hw-t" style="color:var(--muted)">À faire aujourd'hui</div>${todo.length?todo.map(row).join(""):`<div class="sub2" style="padding:12px 0;color:#7ee2a3">Rien en attente. Belle journée !</div>`}${ok.length?`<div class="hw-t" style="color:var(--faint);margin-top:14px">Déjà fait</div>${ok.map(row).join("")}`:""}</div>
+    ${kpis?`<div style="font-size:16px;font-weight:900;margin:18px 2px 8px">Mes chiffres — ${esc(monthLabel(M))}</div><div class="stat">${kpis}</div>`:""}`; }
 /* ===================== LEADS iClosed =====================
    Zapier dépose une ligne par événement iClosed (réservé / reporté / annulé / résultat) dans « lead_events ».
    Ici on regroupe les lignes par appel : la dernière ligne donne l'état de l'appel. Lecture seule, admin uniquement. */
 let LEADS=[], LEAD_F="all"; // vues : all = tous les appels réservés (à venir + passés sans résultat) · up · todo
 const LEAD_OUT={SALE:"Vente",WON:"Vente",CLOSED:"Vente",NO_SALE:"No sale",LOST:"No sale",NO_SHOW:"No-show",FOLLOW_UP:"Follow-up",RESCHEDULED:"Reporté",CANCELLED:"Annulé",DISQUALIFIED:"Non qualifié",NOT_QUALIFIED:"Non qualifié",DEPOSIT:"Acompte"};
+function leadKeyName(x){ return noAcc(String(((x&&x.first)||"")+" "+((x&&x.last)||""))).replace(/\s+/g," ").trim().toLowerCase(); }
 function leadBuild(evs){ const byId={}, list=[];
   const near=(a,b)=>{ if(!a||!b) return false; const x=new Date(a).getTime(), y=new Date(b).getTime(); return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<5*60000; };
   // Retrouve l'appel d'un événement : par n° d'appel iClosed, sinon même e-mail + même heure, sinon (résultat / annulation / report) le dernier appel de ce contact.
   const find=e=>{ if(e.call_id&&byId[e.call_id]) return byId[e.call_id];
-    const em=String(e.email||"").toLowerCase(); if(!em) return null; const c=list.filter(L=>String(L.email||"").toLowerCase()===em && (!e.call_id||!L.call_id));
+    const em=String(e.email||"").toLowerCase().trim(), nm=leadKeyName(e); if(!em&&!nm) return null;
+    const c=list.filter(L=>((em&&String(L.email||"").toLowerCase().trim()===em) || (nm&&leadKeyName(L)===nm)) && (!e.call_id||!L.call_id));
     let m=c.find(L=>near(L.start,e.start)); if(!m && e.type!=="booked") m=c.slice().sort((a,b)=>String(b.start||"").localeCompare(String(a.start||"")))[0];
     return m||null; };
   (evs||[]).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).forEach(e=>{ if(!e||!(e.call_id||e.email||e.contact_id)) return;
@@ -4074,14 +4154,37 @@ function leadSource(L){ const m=String(L.info||"").match(/^Source : (.*)$/m); if
 function leadName(L){ return (((L.first||"")+" "+(L.last||"")).trim())||L.email||"(sans nom)"; }
 function leadCloser(L){ const c=String(L.closer||""); return /@/.test(c)?c.split("@")[0]:c; }
 function leadWhen(L){ if(!L.start) return "date ?"; try{ const d=new Date(L.start); if(isNaN(d)) return String(L.start); return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return String(L.start); } }
-function leadOutLabel(o){ const k=String(o||"").trim().toUpperCase().replace(/[\s-]+/g,"_"); return LEAD_OUT[k]||(o?String(o).replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase()):"Résultat"); }
-// État d'un appel : annulé · résultat saisi · à venir · passé sans résultat (à partir de 2 h après l'heure de début).
-function leadState(L){ if(L.status==="cancelled" || (L.status==="outcome" && /annul|cancel/i.test(String(L.outcome||"")))) return {k:"cancel", l:"Annulé", cl:"#9aa0b4"};
-  if(L.status==="outcome"){ const lab=leadOutLabel(L.outcome); const win=/^vente|acompte/i.test(lab), bad=/pr[ée]sentation|no.?show/i.test(lab); return {k:"done", l:lab, cl:win?"#7ee2a3":(bad?"#ffcf7a":"#8fb4ff")}; }
+// Libellé français d'un résultat iClosed (Zapier envoie des codes : NO_SALE, FOLLOW_UP… ; l'import envoie déjà le libellé).
+const LEAD_FR={SALE:"Vente réalisée",WON:"Vente réalisée",CLOSED:"Vente réalisée",DEAL_WON:"Vente réalisée",DEPOSIT:"Acompte",NO_SALE:"Pas de vente",LOST:"Pas de vente",NO_SHOW:"Non-présentation",NOSHOW:"Non-présentation",FOLLOW_UP:"Suivi prévu",FOLLOWUP:"Suivi prévu",
+  NOT_QUALIFIED:"Non qualifié",UNQUALIFIED:"Non qualifié",DISQUALIFIED:"Non qualifié",NOT_INTERESTED:"Pas intéressé",RESCHEDULED:"Reporté",CANCELLED:"Contact annulé",CANCELED:"Contact annulé",ADMIN_CANCELLED:"Contact annulé"};
+function leadOutLabel(o, reason){ const code=x=>String(x||"").trim().toUpperCase().replace(/[\s-]+/g,"_"); const k=code(o), r=code(reason);
+  if((k==="NO_SALE"||k==="LOST") && LEAD_FR[r] && LEAD_FR[r]!=="Pas de vente") return LEAD_FR[r]; // « pas de vente » précisé par sa raison (non qualifié, pas intéressé…)
+  if(LEAD_FR[k]) return LEAD_FR[k]; const t=String(o||"").trim(); if(!t) return "Résultat"; if(/_/.test(t)||t===t.toUpperCase()) return t.replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase());
+  return t.replace(/^non qualifi[ée]$/i,"Non qualifié"); }
+// Une couleur par étiquette, bien distinctes : fond plein pour ce qui demande une action.
+function leadColor(lab){ const l=noAcc(String(lab||"")).toLowerCase();
+  if(/vente realisee|^vente|acompte/.test(l)) return {cl:"#0d2a18",bg:"#4ade80",bd:"#4ade80"};      // vert plein
+  if(/suivi|follow/.test(l)) return {cl:"#c9a0ff",bg:"rgba(201,160,255,.12)",bd:"#c9a0ff"};        // violet
+  if(/presentation|no.?show/.test(l)) return {cl:"#ffcf7a",bg:"rgba(255,207,122,.12)",bd:"#ffcf7a"}; // jaune
+  if(/non qualifie/.test(l)) return {cl:"#ff8fd0",bg:"rgba(255,143,208,.12)",bd:"#ff8fd0"};        // rose
+  if(/pas interesse/.test(l)) return {cl:"#ffa25e",bg:"rgba(255,162,94,.12)",bd:"#ffa25e"};        // orange
+  if(/pas de vente|no sale/.test(l)) return {cl:"#8fb4ff",bg:"rgba(143,180,255,.12)",bd:"#8fb4ff"}; // bleu
+  if(/a venir/.test(l)) return {cl:"#5ee1ff",bg:"rgba(94,225,255,.10)",bd:"#5ee1ff"};              // cyan
+  if(/sans resultat \(ancien\)|annul/.test(l)) return {cl:"#9aa0b4",bg:"transparent",bd:"#4a5066"}; // gris
+  if(/sans resultat/.test(l)) return {cl:"#fff",bg:"#ff4d43",bd:"#ff4d43"};                         // rouge plein
+  return {cl:"#d5d9e6",bg:"rgba(255,255,255,.06)",bd:"#5b6177"}; }
+function leadBadge(st){ const c=leadColor(st.l); return `<span class="gbadge" style="border-color:${c.bd};color:${c.cl};background:${c.bg};font-weight:800">${escapeHtml(st.l)}</span>`; }
+function leadState(L){ const lab=L.status==="outcome"?leadOutLabel(L.outcome,L.reason):"";
+  if(L.status==="cancelled" || (L.status==="outcome" && /annul|cancel/i.test(lab+" "+String(L.outcome||"")))) return {k:"cancel", l:"Annulé", cl:"#9aa0b4"};
+  if(L.status==="outcome") return {k:"done", l:lab, cl:leadColor(lab).cl};
   const t=L.start?new Date(L.start).getTime():NaN;
   if(!isNaN(t) && t<Date.now()-14*86400*1000) return {k:"old", l:"Sans résultat (ancien)", cl:"#9aa0b4"}; // plus de 14 jours : on l'affiche, mais ce n'est plus une alerte
   if(!isNaN(t) && t<Date.now()-2*3600*1000) return {k:"todo", l:"Sans résultat", cl:"#ff9a90"};
-  return {k:"up", l:"À venir", cl:"#ffcf7a"}; }
+  return {k:"up", l:"À venir", cl:"#5ee1ff"}; }
+// Nom court du closer (« Maxime FOURNY » → « Maxime ») : sert aux filtres et à retrouver « mes appels » pour un closer connecté.
+function leadCloserKey(L){ const c=leadCloser(L); return noAcc(String(c||"").split(/[\s._-]+/)[0]||"").toLowerCase(); }
+function leadIsMine(L, me){ const k=noAcc(String(me||"").split(/\s+/)[0]||"").toLowerCase(); return !!k && leadCloserKey(L)===k; }
+function leadChannel(L){ const src=leadSource(L).toLowerCase(), ev=String(L.event||""); if(/\(i-s\)/.test(ev)||/setting insta/.test(src)) return "Setting Instagram"; if(/\(a\)/.test(ev)||/setting appel/.test(src)) return "Setting appel"; if(/\(l\)|linkedin/i.test(ev+src)) return "LinkedIn"; if(/\(i\)/.test(ev)||/\big\b|insta/.test(src)) return "Instagram"; return "Autre"; }
 async function loadLeads(){ const box=$("leadsList"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
   if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
   try{ const s=await db.collection("lead_events").get(); LEADS=leadBuild(s.docs.map(d=>d.data())); }catch(e){ box.innerHTML='<div class="empty">Impossible de lire les leads : '+escapeHtml(e.message)+'</div>'; return; }
@@ -4089,14 +4192,25 @@ async function loadLeads(){ const box=$("leadsList"); if(!box) return; if(!fbRea
 function leadFilter(f){ LEAD_F=f; renderLeads(); }
 function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=escapeHtml;
   const q=(($("ldSearch")&&$("ldSearch").value)||"").toLowerCase();
-  // On montre les appels réservés : à venir, passés sans résultat, et ceux qui ont leur résultat. Seuls les annulés sortent de la liste.
-  // Ordre : d'abord les passés sans résultat (à traiter), puis les à venir du plus proche au plus lointain, puis ceux avec résultat du plus récent au plus ancien.
+  // Tous les appels sauf les annulés. Ordre : sans résultat (à traiter), à venir (du plus proche au plus lointain), avec résultat puis anciens (du plus récent au plus ancien).
   const rk={todo:0,up:1,done:2,old:3};
-  const all=(LEADS||[]).filter(L=>leadState(L).k!=="cancel").sort((a,b)=>{ const ka=leadState(a).k, kb=leadState(b).k; if(rk[ka]!==rk[kb]) return rk[ka]-rk[kb]; const c=String(a.start||"").localeCompare(String(b.start||"")); return (ka==="done"||ka==="old")?-c:c; });
+  const base=(LEADS||[]).filter(L=>leadState(L).k!=="cancel").sort((a,b)=>{ const ka=leadState(a).k, kb=leadState(b).k; if(rk[ka]!==rk[kb]) return rk[ka]-rk[kb]; const c=String(a.start||"").localeCompare(String(b.start||"")); return (ka==="done"||ka==="old")?-c:c; });
+  // Listes déroulantes remplies avec ce qui existe vraiment dans les appels
+  const fill=(id,first,vals,lab)=>{ const el=$(id); if(!el) return ""; const cur=el.value; el.innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(lab?lab(v):v)}</option>`).join(""); if(vals.indexOf(cur)<0) el.value=""; return el.value; };
+  const dayOf=L=>{ try{ return L.start?ymdLocal(new Date(L.start)):""; }catch(e){ return ""; } };
+  const fM=fill("ldMonth","Tous les mois",[...new Set(base.map(L=>dayOf(L).slice(0,7)).filter(Boolean))].sort().reverse(),monthLabel);
+  const cNames={}; base.forEach(L=>{ const k=leadCloserKey(L); if(k&&!cNames[k]) cNames[k]=leadCloser(L); });
+  const fC=fill("ldCloser","Tous les closers",Object.keys(cNames).sort(),k=>cNames[k]);
+  const fS=fill("ldSrc","Toutes les sources",[...new Set(base.map(leadChannel))].sort());
+  const fO=fill("ldOut","Tous les résultats",[...new Set(base.filter(L=>leadState(L).k==="done").map(L=>leadState(L).l))].sort());
+  const fFrom=($("ldFrom")&&$("ldFrom").value)||"", fTo=($("ldTo")&&$("ldTo").value)||"";
+  const all=base.filter(L=>{ const d=dayOf(L); if(fM && d.slice(0,7)!==fM) return false; if(fFrom && (!d||d<fFrom)) return false; if(fTo && (!d||d>fTo)) return false; if(fC && leadCloserKey(L)!==fC) return false; if(fS && leadChannel(L)!==fS) return false; if(fO && leadState(L).l!==fO) return false; return true; });
   const cnt={all:all.length,todo:0,up:0,done:0,old:0}; all.forEach(L=>{ cnt[leadState(L).k]++; });
   if(!(LEAD_F in cnt)) LEAD_F="all";
   const chips=[["all","Tous"],["up","À venir"],["todo","Sans résultat (14 derniers jours)"],["done","Avec résultat"],["old","Anciens sans résultat"]];
   if($("ldChips")) $("ldChips").innerHTML=chips.map(c=>`<button type="button" class="${LEAD_F===c[0]?'on':''}" onclick="leadFilter('${c[0]}')">${c[1]} · ${cnt[c[0]]}</button>`).join("");
+  if($("ldInfo")){ const ventes=all.filter(L=>/^vente|acompte/i.test(leadState(L).l)).length, shows=all.filter(L=>leadState(L).k==="done"&&!/pr[ée]sentation/i.test(leadState(L).l)).length, ns=all.filter(L=>/pr[ée]sentation/i.test(leadState(L).l)).length; const filt=fM||fC||fS||fO||fFrom||fTo;
+    $("ldInfo").innerHTML=`<b style="color:var(--txt)">${all.length}</b> appel${all.length>1?"s":""} · ${ventes} vente${ventes>1?"s":""} · ${ns} non-présentation${ns>1?"s":""} · ${cnt.todo+cnt.old} sans résultat${filt?` · <a href="#" onclick="['ldMonth','ldCloser','ldSrc','ldOut','ldFrom','ldTo'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});renderLeads();return false" style="color:#ffb27a">effacer les filtres</a>`:""}`; }
   let ls=all.filter(L=>LEAD_F==="all"||leadState(L).k===LEAD_F);
   if(q) ls=ls.filter(L=>(leadName(L)+" "+(L.email||"")+" "+(L.phone||"")+" "+(L.closer||"")+" "+(L.setter||"")+" "+(L.event||"")+" "+leadSource(L)).toLowerCase().includes(q));
   const total=ls.length; const MAXL=120; if(!window._ldAll && ls.length>MAXL) ls=ls.slice(0,MAXL); // on n'affiche pas 400 fiches d'un coup : les 120 premières, puis un bouton
@@ -4108,21 +4222,21 @@ function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=esc
     const kv=(k,v)=>v?`<div class="kv" style="padding:6px 0"><span class="k">${k}</span><span class="v" style="text-align:right">${v}</span></div>`:"";
     return `<details class="cgfold" data-cid="${esc(key)}" ontoggle="cgTog(this)" ${CG_OPEN.has(key)?"open":""}>
       <summary><span class="nm">${esc(leadName(L))}</span><span class="pg">${esc(leadWhen(L))}</span>
-        <span class="rt">${leadSource(L)?`<span class="pg">${esc(leadSource(L).split(" · ")[0])}</span>`:""}${leadCloser(L)?`<span class="pg">· ${esc(leadCloser(L))}</span>`:""}<span class="gbadge" style="border-color:${st.cl};color:${st.cl};font-weight:800">${esc(st.l)}</span></span></summary>
+        <span class="rt">${leadSource(L)?`<span class="pg">${esc(leadSource(L).split(" · ")[0])}</span>`:""}${leadCloser(L)?`<span class="pg">· ${esc(leadCloser(L))}</span>`:""}${leadBadge(st)}</span></summary>
       <div class="card">
         ${kv("Source",esc(leadSource(L)))}${kv("Appel",esc(L.event||""))}${kv("Closer",esc(leadCloser(L)))}${kv("Setter",esc(L.setter||""))}${kv("Étape du contact",esc(L.stage||""))}
         ${kv("E-mail",L.email?`<a href="mailto:${esc(L.email)}" style="color:#9fe9ff">${esc(L.email)}</a>`:"")}${kv("Téléphone",L.phone?`<a href="tel:${esc(L.phone)}" style="color:#9fe9ff">${esc(L.phone)}</a>`:"")}
-        ${kv("Résultat",L.status==="outcome"?esc(leadOutLabel(L.outcome)):"")}${kv("Raison",esc(String(L.reason||"").replace(/_/g," ").toLowerCase()))}${L.notes?`<div class="sub2" style="margin:6px 0;white-space:pre-wrap">${esc(L.notes)}</div>`:""}
+        ${kv("Résultat",L.status==="outcome"?esc(leadOutLabel(L.outcome,L.reason)):"")}${kv("Raison",esc(String(L.reason||"").replace(/_/g," ").toLowerCase()))}${L.notes?`<div class="sub2" style="margin:6px 0;white-space:pre-wrap">${esc(L.notes)}</div>`:""}
         ${L.info?`<div class="hw-t" style="color:var(--faint);margin-top:10px">Réponses du lead</div><div class="sub2" style="margin:4px 0 0;white-space:pre-wrap;color:var(--txt);opacity:.9">${esc(String(L.info).replace(/^Source : .*\n?/,""))}</div>`:""}
         <div class="hw-t" style="color:var(--faint);margin-top:10px">Historique</div>
-        ${L.events.map(e=>`<div class="sub2" style="padding:3px 0">${esc(whenAt(e.at))} — ${esc(TL[e.type]||e.type)}${e.type==="outcome"&&e.outcome?" : "+esc(leadOutLabel(e.outcome)):""}</div>`).join("")}
+        ${L.events.map(e=>`<div class="sub2" style="padding:3px 0">${esc(whenAt(e.at))} — ${esc(TL[e.type]||e.type)}${e.type==="outcome"&&e.outcome?" : "+esc(leadOutLabel(e.outcome,e.reason)):""}</div>`).join("")}
       </div></details>`; }).join("")+(total>ls.length?`<div style="text-align:center;margin:14px 0"><button type="button" class="btn ghost sm" style="width:auto" onclick="window._ldAll=true;renderLeads()">Afficher les ${total-ls.length} autres</button></div>`:""); }
 /* ===== SAISONS : l'ambiance change toute seule selon le mois (déc-fév hiver · mars-mai printemps · juin-août été · sept-nov automne) ===== */
 function seasonNow(){ const m=new Date().getMonth(); return (m===11||m<2)?"hiver":(m<5?"printemps":(m<8?"ete":"automne")); }
 const SEASON_LBL={hiver:"Hiver",printemps:"Printemps",ete:"Été",automne:"Automne"};
-function seasonFx(){ try{ if(document.getElementById("sfx")) return; const se=seasonNow(); const n=(window.innerWidth<760)?12:24; const el=document.createElement("div"); el.id="sfx"; el.className="sfx "+se; let h="";
+function seasonFx(){ try{ if(document.getElementById("sfx")) return; const se=seasonNow(); const n=(window.innerWidth<760)?8:18; const el=document.createElement("div"); el.id="sfx"; el.className="sfx "+se; let h="";
     const R=(a,b)=>a+Math.random()*(b-a);
-    for(let i=0;i<n;i++){ const sz=se==="hiver"?R(11,21):R(5,10); const st=`--x:${R(0,100).toFixed(1)}%;--o:${R(.32,.78).toFixed(2)};--t:${R(11,22).toFixed(1)}s;--dl:-${R(0,22).toFixed(1)}s;--dx:${R(-60,60).toFixed(0)}px;--r:${R(-320,320).toFixed(0)}deg;`+(se==="hiver"?`--s:${sz.toFixed(0)}px`:`--w:${sz.toFixed(0)}px;--h:${(se==="ete"?sz*0.6:sz*0.7).toFixed(0)}px`+(se==="ete"?`;--w:${(sz*0.6).toFixed(0)}px`:""));
+    for(let i=0;i<n;i++){ const sz=se==="hiver"?R(11,21):R(5,10); const side=(window.innerWidth<760)?5:9; const st=`--x:${(i%2?R(0,side):R(100-side,100)).toFixed(1)}%;--o:${R(.32,.78).toFixed(2)};--t:${R(11,22).toFixed(1)}s;--dl:-${R(0,22).toFixed(1)}s;--dx:${R(-14,14).toFixed(0)}px;--r:${R(-320,320).toFixed(0)}deg;`+(se==="hiver"?`--s:${sz.toFixed(0)}px`:`--w:${sz.toFixed(0)}px;--h:${(se==="ete"?sz*0.6:sz*0.7).toFixed(0)}px`+(se==="ete"?`;--w:${(sz*0.6).toFixed(0)}px`:""));
       h+=`<i style="${st}">${se==="hiver"?"❄":""}</i>`; }
     el.innerHTML=h; document.body.appendChild(el); }catch(e){} }
 // 🎄 Période de Noël (1er décembre → 2 janvier) : une guirlande lumineuse en haut de l'écran, en plus des flocons.
