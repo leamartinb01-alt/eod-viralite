@@ -536,7 +536,7 @@
   .azbar{display:flex; gap:5px; overflow-x:auto; padding:12px 0 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch} .azbar::-webkit-scrollbar{display:none}
   @media(min-width:900px){ .azbar{flex-wrap:wrap; overflow:visible} }
   .azbar button{flex:0 0 auto; width:auto; min-width:34px; height:34px; margin:0; padding:0 9px; border-radius:10px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font:inherit; font-weight:800; font-size:12.5px; cursor:pointer; box-shadow:none}
-  .azbar button.on{background:var(--grad); border-color:transparent; color:#fff} .azbar button:disabled{opacity:.22; cursor:default}
+  .azbar button.on{background:var(--grad); border-color:transparent; color:#fff} #ldChips button{padding:0 12px} .azbar button:disabled{opacity:.22; cursor:default}
   .cglet{font-size:11px; font-weight:800; letter-spacing:.16em; color:var(--faint); margin:18px 4px 2px}
   details.cgfold{border:1px solid var(--line); border-radius:14px; background:var(--card); margin-top:8px; overflow:hidden}
   details.cgfold>summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px 10px; padding:13px 14px; flex-wrap:wrap}
@@ -580,7 +580,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 08/12/2026 g</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 09/12/2026 j</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -793,6 +793,16 @@
   </div>
 
   <!-- RÉGLAGES -->
+  <div id="view-leads" class="wrap hide">
+    <div class="card">
+      <h2>Appels réservés</h2>
+      <p class="sub2">Les appels réservés dans iClosed, avec leur résultat dès que le closer le saisit. Un appel passé sans résultat s'affiche en rouge, en haut. Seuls les appels annulés sortent de la liste.</p>
+      <input id="ldSearch" class="srch" placeholder="Rechercher un nom, un closer, un setter…" oninput="renderLeads()">
+      <div id="ldChips" class="azbar"></div>
+    </div>
+    <div id="leadsList"></div>
+  </div>
+
   <div id="view-settings" class="wrap hide">
     <div class="card">
       <h2>⚙️ Réglages des listes</h2>
@@ -897,6 +907,7 @@
   <button id="nav-clients" class="hide" onclick="show('clients')"><span class="ic">💼</span>Clients</button>
   <button id="nav-finance" class="hide" onclick="show('finance')"><span class="ic">📈</span>Finance</button>
   <button id="nav-accounts" class="hide" onclick="show('accounts')"><span class="ic">💰</span>Comptes</button>
+  <button id="nav-leads" class="hide" onclick="show('leads')"><span class="ic"></span>Appels</button>
   <button id="nav-settings" class="hide" onclick="show('settings')"><span class="ic">⚙️</span>Réglages</button>
 </div>
 
@@ -1300,7 +1311,7 @@ const ACCESS_TABS={
   hos:    ["form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
   manager:["analytics"], // Manager du pôle setting : UNIQUEMENT ses setters (taux + leurs EOD + son récap), lecture seule. Rien sur les closers, les clients ni l'argent.
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
-  admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"], // Léa : tout (onglet Objectifs retiré)
+  admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads"], // Léa : tout (onglet Objectifs retiré) + Leads iClosed
 };
 function isMontantsOnly(){ return ACCESS==="finance"; } // « Montants seuls » : seulement le tableau des encaissements (le HoS, lui, voit toute la Finance en lecture seule)
 // Compat anciens rôles : team→closer, client→hos (Anthony HoS), manager→hos.
@@ -1424,7 +1435,7 @@ function applyNavAccess(){
   document.body.classList.toggle("readonly", isViewer()); // bandeau + désactivation visuelle des champs
   document.body.classList.toggle("montants-only", isMontantsOnly()); // accès Montants : n'affiche que le tableau des encaissements
   // Chaque onglet de nav est visible seulement si le rôle y a droit.
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
   initApp();
   show(accessTabs()[0]||"form"); // atterrit sur le 1er onglet autorisé du rôle
 }
@@ -3377,10 +3388,11 @@ function dgMineBlock(name){ const m=member(name); const pk=poleForMember(m); if(
 function show(v){
   // Accès par rôle : Finance ouverte au Head of Sales (lecture seule) ET à l'admin ; Comptes (Dubai) & Réglages = Léa seule. Tout est géré par canView (ACCESS_TABS).
   if(!canView(v)) v=accessTabs()[0]||"form"; // le rôle n'a pas droit à cet onglet → on le renvoie sur son 1er onglet autorisé
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
   const el=$("view-"+v); if(el){ el.style.animation="none"; void el.offsetWidth; el.style.animation="viewIn .3s ease"; }
   if(v==="home") loadHome();
+  if(v==="leads") loadLeads();
   if(v==="form"){ lockMemberSelect(); loadMyEods(); }
   if(v==="team"){ $("memberDetail").classList.add("hide"); $("teamList").classList.remove("hide"); loadTeam(); }
   if(v==="goals") loadGoals();
@@ -3930,9 +3942,67 @@ async function loadHome(){ const box=$("homeBox"); if(!box) return; if(!fbReady(
   try{ const snap=await db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get(); EODS=snap.docs.map(d=>({id:d.id,...d.data()})); }catch(e){}
   try{ const ss=await db.collection("setter_stats").get(); const W={}, A={}; let w=false,a=false; ss.docs.forEach(d=>{ const x=d.data(); if(x.isWarnCfg&&x.map){ Object.assign(W,x.map); w=true; } if(x.isAckCfg&&x.map){ Object.assign(A,x.map); a=true; } }); if(w) WARNS=W; if(a) ACKS=A; }catch(e){}
   try{ const cs=await db.collection("clients").get(); CLIENTS=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){}
+  if(canView("leads")){ try{ const ls=await db.collection("lead_events").get(); LEADS=leadBuild(ls.docs.map(d=>d.data())); }catch(e){} }
   renderHome(); }
 async function homeWarn(key,status,note){ if(!fbReady())return; initFirebase(); WARNS[key]={status:status||"", note:String(note||"").trim()};
   try{ await db.collection("setter_stats").doc("cfg_warns").set({isWarnCfg:true,map:WARNS},{merge:true}); renderHome(); }catch(e){ alert("Erreur : "+e.message); } }
+/* ===================== LEADS iClosed =====================
+   Zapier dépose une ligne par événement iClosed (réservé / reporté / annulé / résultat) dans « lead_events ».
+   Ici on regroupe les lignes par appel : la dernière ligne donne l'état de l'appel. Lecture seule, admin uniquement. */
+let LEADS=[], LEAD_F="all"; // vues : all = tous les appels réservés (à venir + passés sans résultat) · up · todo
+const LEAD_OUT={SALE:"Vente",WON:"Vente",CLOSED:"Vente",NO_SALE:"No sale",LOST:"No sale",NO_SHOW:"No-show",FOLLOW_UP:"Follow-up",RESCHEDULED:"Reporté",CANCELLED:"Annulé",DISQUALIFIED:"Non qualifié",NOT_QUALIFIED:"Non qualifié",DEPOSIT:"Acompte"};
+function leadBuild(evs){ const by={};
+  (evs||[]).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).forEach(e=>{ const k=e.call_id||(e.contact_id?"c"+e.contact_id:"")||e.email; if(!k) return;
+    const L=by[k]||(by[k]={id:String(k),events:[]}); L.events.push(e);
+    ["first","last","email","phone","event","slug","setter","stage","contact_id"].forEach(f=>{ if(e[f]) L[f]=e[f]; });
+    if(e.closer && (!/@/.test(e.closer) || !L.closer)) L.closer=e.closer;
+    if(e.start) L.start=e.start;
+    if(e.type==="booked"||e.type==="rescheduled"){ L.status="booked"; L.outcome=""; }
+    if(e.type==="cancelled"){ L.status="cancelled"; L.reason=e.reason||""; }
+    if(e.type==="outcome"){ L.status="outcome"; L.outcome=e.outcome||""; L.reason=e.reason||""; L.notes=e.notes||""; } });
+  return Object.values(by).sort((a,b)=>String(b.start||"").localeCompare(String(a.start||""))); }
+function leadName(L){ return (((L.first||"")+" "+(L.last||"")).trim())||L.email||"(sans nom)"; }
+function leadCloser(L){ const c=String(L.closer||""); return /@/.test(c)?c.split("@")[0]:c; }
+function leadWhen(L){ if(!L.start) return "date ?"; try{ const d=new Date(L.start); if(isNaN(d)) return String(L.start); return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return String(L.start); } }
+function leadOutLabel(o){ const k=String(o||"").trim().toUpperCase().replace(/[\s-]+/g,"_"); return LEAD_OUT[k]||(o?String(o).replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase()):"Résultat"); }
+// État d'un appel : annulé · résultat saisi · à venir · passé sans résultat (à partir de 2 h après l'heure de début).
+function leadState(L){ if(L.status==="cancelled") return {k:"cancel", l:"Annulé", cl:"#9aa0b4"};
+  if(L.status==="outcome"){ const lab=leadOutLabel(L.outcome); const win=/^vente|acompte/i.test(lab); return {k:"done", l:lab, cl:win?"#7ee2a3":"#8fb4ff"}; }
+  const t=L.start?new Date(L.start).getTime():NaN; if(!isNaN(t) && t<Date.now()-2*3600*1000) return {k:"todo", l:"Sans résultat", cl:"#ff9a90"};
+  return {k:"up", l:"À venir", cl:"#ffcf7a"}; }
+async function loadLeads(){ const box=$("leadsList"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
+  if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
+  try{ const s=await db.collection("lead_events").get(); LEADS=leadBuild(s.docs.map(d=>d.data())); }catch(e){ box.innerHTML='<div class="empty">Impossible de lire les leads : '+escapeHtml(e.message)+'</div>'; return; }
+  renderLeads(); }
+function leadFilter(f){ LEAD_F=f; renderLeads(); }
+function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=escapeHtml;
+  const q=(($("ldSearch")&&$("ldSearch").value)||"").toLowerCase();
+  // On montre les appels réservés : à venir, passés sans résultat, et ceux qui ont leur résultat. Seuls les annulés sortent de la liste.
+  // Ordre : d'abord les passés sans résultat (à traiter), puis les à venir du plus proche au plus lointain, puis ceux avec résultat du plus récent au plus ancien.
+  const rk={todo:0,up:1,done:2};
+  const all=(LEADS||[]).filter(L=>leadState(L).k!=="cancel").sort((a,b)=>{ const ka=leadState(a).k, kb=leadState(b).k; if(rk[ka]!==rk[kb]) return rk[ka]-rk[kb]; const c=String(a.start||"").localeCompare(String(b.start||"")); return ka==="done"?-c:c; });
+  const cnt={all:all.length,todo:0,up:0,done:0}; all.forEach(L=>{ cnt[leadState(L).k]++; });
+  if(!(LEAD_F in cnt)) LEAD_F="all";
+  const chips=[["all","Tous"],["up","À venir"],["todo","Passés sans résultat"],["done","Avec résultat"]];
+  if($("ldChips")) $("ldChips").innerHTML=chips.map(c=>`<button type="button" class="${LEAD_F===c[0]?'on':''}" onclick="leadFilter('${c[0]}')">${c[1]} · ${cnt[c[0]]}</button>`).join("");
+  let ls=all.filter(L=>LEAD_F==="all"||leadState(L).k===LEAD_F);
+  if(q) ls=ls.filter(L=>(leadName(L)+" "+(L.email||"")+" "+(L.closer||"")+" "+(L.setter||"")+" "+(L.event||"")).toLowerCase().includes(q));
+  if(!all.length){ box.innerHTML='<div class="card"><div class="empty">Aucun appel réservé pour l\'instant.<br><span class="sub2">Les prochains appels réservés dans iClosed apparaîtront ici automatiquement.</span></div></div>'; return; }
+  if(!ls.length){ box.innerHTML='<div class="empty">Aucun appel dans cette vue.</div>'; return; }
+  const TL={booked:"Appel réservé",rescheduled:"Appel reporté",cancelled:"Appel annulé",outcome:"Résultat ajouté"};
+  const whenAt=a=>{ try{ const d=new Date(a); return isNaN(d)?String(a||""):d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return String(a||""); } };
+  box.innerHTML=ls.map(L=>{ const st=leadState(L), key="l_"+L.id;
+    const kv=(k,v)=>v?`<div class="kv" style="padding:6px 0"><span class="k">${k}</span><span class="v" style="text-align:right">${v}</span></div>`:"";
+    return `<details class="cgfold" data-cid="${esc(key)}" ontoggle="cgTog(this)" ${CG_OPEN.has(key)?"open":""}>
+      <summary><span class="nm">${esc(leadName(L))}</span><span class="pg">${esc(leadWhen(L))}</span>
+        <span class="rt">${leadCloser(L)?`<span class="pg">${esc(leadCloser(L))}</span>`:""}<span class="gbadge" style="border-color:${st.cl};color:${st.cl};font-weight:800">${esc(st.l)}</span></span></summary>
+      <div class="card">
+        ${kv("Appel",esc(L.event||""))}${kv("Closer",esc(leadCloser(L)))}${kv("Setter",esc(L.setter||""))}${kv("Étape du contact",esc(L.stage||""))}
+        ${kv("E-mail",L.email?`<a href="mailto:${esc(L.email)}" style="color:#9fe9ff">${esc(L.email)}</a>`:"")}${kv("Téléphone",L.phone?`<a href="tel:${esc(L.phone)}" style="color:#9fe9ff">${esc(L.phone)}</a>`:"")}
+        ${kv("Résultat",L.status==="outcome"?esc(leadOutLabel(L.outcome)):"")}${kv("Raison",esc(String(L.reason||"").replace(/_/g," ").toLowerCase()))}${L.notes?`<div class="sub2" style="margin:6px 0;white-space:pre-wrap">${esc(L.notes)}</div>`:""}
+        <div class="hw-t" style="color:var(--faint);margin-top:10px">Historique</div>
+        ${L.events.map(e=>`<div class="sub2" style="padding:3px 0">${esc(whenAt(e.at))} — ${esc(TL[e.type]||e.type)}${e.type==="outcome"&&e.outcome?" : "+esc(leadOutLabel(e.outcome)):""}</div>`).join("")}
+      </div></details>`; }).join(""); }
 /* ===== ICÔNES (trait fin, sobres) — utilisées par le menu et le hub ===== */
 const ICO={
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -3967,7 +4037,7 @@ function hubHtml(st){ st=st||{}; const n=v=>Number(v)||0;
     {t:"immersive",l:"Immersive", s:""},
     {t:"accounts", l:"Comptes",   s:""},
     {t:"settings", l:"Réglages",  s:""},
-    {t:"",  k:"leads", l:"Leads iClosed", s:"bientôt", off:true} ];
+    {t:"leads", l:"Appels réservés", s:n(st.leadsTodo)?n(st.leadsTodo)+" sans résultat":(n(st.leadsUp)?n(st.leadsUp)+" à venir":""), al:n(st.leadsTodo)>0} ];
   const vis=arr=>arr.filter(o=>!o.t||canView(o.t)); const inn=vis(inner), out=vis(outer);
   const N=Math.max(inn.length,out.length,1);
   const place=(arr,rx,ry,angs)=>arr.map((o,i)=>{ const a=angs[i]*Math.PI/180; return Object.assign({},o,{x:50+rx*Math.cos(a), y:50+ry*Math.sin(a)}); });
@@ -4033,7 +4103,8 @@ function renderHome(){ const box=$("homeBox"); if(!box) return; const esc=escape
     ${eodBlock}
     ${warns.length?`<div class="card" style="${todo?'border:1.5px solid rgba(255,90,77,.7);background:linear-gradient(135deg,rgba(255,90,77,.12),rgba(255,90,77,.03))':''}"><div class="hw-t" style="color:${todo?'#ff9a90':'var(--muted)'}">Warnings clients remontés par les coachs${todo?" — "+todo+" à traiter":""}</div>
       ${warns.map(wRow).join("")}</div>`:""}
-    ${hubHtml({suivi:suivi.length, missY:missY.length, warns:todo, impayes:impayes.length})}
+    ${(function(){ const td=(LEADS||[]).filter(L=>leadState(L).k==="todo"); if(!td.length) return ""; return `<div class="hwarn" onclick="LEAD_F='todo';show('leads')"><div class="hw-t">Appels passés sans résultat dans iClosed — ${td.length}</div><div class="hw-n" style="font-size:16px">${td.slice(0,8).map(L=>esc(leadName(L))+' <span style="font-weight:600;color:var(--muted)">('+esc(leadCloser(L)||"closer ?")+", "+esc(leadWhen(L))+")</span>").join(" · ")}${td.length>8?" … +"+(td.length-8):""}</div></div>`; })()}
+    ${hubHtml({suivi:suivi.length, missY:missY.length, warns:todo, impayes:impayes.length, leadsTodo:(LEADS||[]).filter(L=>leadState(L).k==="todo").length, leadsUp:(LEADS||[]).filter(L=>leadState(L).k==="up").length})}
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px"><div style="font-size:16px;font-weight:900">Pilotage — ${esc(monthLabel(M))}</div><a href="#" onclick="show('analytics');return false" style="color:#9fe9ff;font-size:12.5px;font-weight:700;text-decoration:none">Tout le détail →</a></div>
     <div class="stat">
       ${kp("Ventes closées",ventes)}
