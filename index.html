@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#0b0b0e" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -547,6 +548,44 @@
   details.cgfold>summary .rt{margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
   details.cgfold>.card{border:0!important; border-radius:0!important; margin:0!important; box-shadow:none!important; background:transparent!important}
   .hubtag{pointer-events:none}
+
+
+  /* ===== Titres : typo arrondie et douce (les couleurs restent celles d'origine) ===== */
+  h1,h2,h3,.stat .box .n,.hw-n,.hubcore .c2,.gm-big{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif; letter-spacing:-.015em}
+  /* ===== SAISONS : petite ambiance qui change toute seule (hiver, printemps, été, automne) ===== */
+  .sfx{position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden}
+  .sfx i{position:absolute; top:-6vh; left:var(--x); font-style:normal; opacity:var(--o); font-size:var(--s); width:var(--w,auto); height:var(--h,auto); animation:sfxFall var(--t) linear infinite; animation-delay:var(--dl); will-change:transform}
+  .sfx.hiver i{color:#fff; text-shadow:0 0 8px rgba(255,255,255,.7)}
+  .sfx.printemps i{background:linear-gradient(135deg,#ffd1e6,#ff9ec4); border-radius:80% 0 80% 0}
+  .sfx.automne i{background:linear-gradient(135deg,#ffb25e,#c2562b); border-radius:70% 0 70% 0}
+  .sfx.ete i{top:auto; bottom:-4vh; background:#ffd98a; border-radius:50%; box-shadow:0 0 10px 2px rgba(255,217,138,.7); animation-name:sfxRise}
+  @keyframes sfxFall{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),112vh,0) rotate(var(--r))}}
+  @keyframes sfxRise{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(var(--dx),-112vh,0)}}
+  @media(prefers-reduced-motion:reduce){ .sfx{display:none} }
+  .season-chip{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--muted)}
+  /* ===== Accueil : score du jour, série, objectif, podium ===== */
+  .gm{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 12px}
+  @media(max-width:760px){ .gm{grid-template-columns:1fr} }
+  .gm>div{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:15px 16px; position:relative; overflow:hidden}
+  .gm .gm-t{font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:var(--muted)}
+  .gm .gm-big{font-size:30px; font-weight:700; line-height:1.05; margin-top:6px}
+  .gm .gm-s{font-size:12.5px; color:var(--muted); margin-top:4px}
+  .gm-ring{display:flex; align-items:center; gap:14px; margin-top:8px}
+  .gm-ring svg{width:74px; height:74px; flex:0 0 auto; transform:rotate(-90deg)}
+  .gm-ring circle{fill:none; stroke-width:8; stroke-linecap:round}
+  .gm-ck{font-size:12.5px; line-height:1.75}
+  .gm-ck .ok{color:#7ee2a3} .gm-ck .ko{color:#ff9a90}
+  .gm-bar{height:10px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:10px; position:relative}
+  .gm-bar span{display:block; height:100%; border-radius:99px; background:var(--grad); transition:width .8s ease}
+  .gm-dots{display:flex; gap:4px; margin-top:10px; flex-wrap:wrap}
+  .gm-dots b{width:14px; height:14px; border-radius:5px; background:var(--line)} .gm-dots b.on{background:var(--grad); box-shadow:0 0 10px rgba(255,139,71,.45)}
+  .pod{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px}
+  @media(max-width:760px){ .pod{grid-template-columns:1fr} }
+  .pod>div{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px}
+  .pod-r{display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line2)} .pod-r:first-of-type{border-top:0}
+  .pod-m{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#1a1208; flex:0 0 auto}
+  .pod-m.m1{background:linear-gradient(135deg,#ffe08a,#f0b429)} .pod-m.m2{background:linear-gradient(135deg,#eef1f6,#aeb6c5)} .pod-m.m3{background:linear-gradient(135deg,#f2b48a,#c27845)}
+  .pod-n{font-weight:800; font-size:14px} .pod-v{margin-left:auto; font-size:12.5px; color:var(--muted); text-align:right}
 </style>
 </head>
 <body>
@@ -580,7 +619,7 @@
     <svg style="width:104px;height:104px;border-radius:28px;overflow:hidden;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(255,122,61,.25)"><use href="#logoV"/></svg>
     <h1 style="margin:0; font-size:25px; font-weight:800" class="grad-text">Écosystème Viral</h1>
     <div style="color:var(--muted); font-size:13.5px; margin-top:6px">Pilotage — équipe, EOD &amp; clients</div>
-    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 09/12/2026 j</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:800;color:#7ee2a3;border:1px solid rgba(52,199,89,.4);background:rgba(52,199,89,.08);border-radius:999px;padding:3px 10px">🔐 Version sécurisée 09/12/2026 l</div>
   </div>
   <div class="card">
     <label>Email</label>
@@ -796,7 +835,7 @@
   <div id="view-leads" class="wrap hide">
     <div class="card">
       <h2>Appels réservés</h2>
-      <p class="sub2">Les appels réservés dans iClosed, avec leur résultat dès que le closer le saisit. Un appel passé sans résultat s'affiche en rouge, en haut. Seuls les appels annulés sortent de la liste.</p>
+      <p class="sub2">Tous les appels iClosed, à venir et passés, avec la source, les infos du lead et le résultat. Un appel récent sans résultat s'affiche en rouge, en haut. Seuls les appels annulés sortent de la liste.</p>
       <input id="ldSearch" class="srch" placeholder="Rechercher un nom, un closer, un setter…" oninput="renderLeads()">
       <div id="ldChips" class="azbar"></div>
     </div>
@@ -3951,24 +3990,38 @@ async function homeWarn(key,status,note){ if(!fbReady())return; initFirebase(); 
    Ici on regroupe les lignes par appel : la dernière ligne donne l'état de l'appel. Lecture seule, admin uniquement. */
 let LEADS=[], LEAD_F="all"; // vues : all = tous les appels réservés (à venir + passés sans résultat) · up · todo
 const LEAD_OUT={SALE:"Vente",WON:"Vente",CLOSED:"Vente",NO_SALE:"No sale",LOST:"No sale",NO_SHOW:"No-show",FOLLOW_UP:"Follow-up",RESCHEDULED:"Reporté",CANCELLED:"Annulé",DISQUALIFIED:"Non qualifié",NOT_QUALIFIED:"Non qualifié",DEPOSIT:"Acompte"};
-function leadBuild(evs){ const by={};
-  (evs||[]).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).forEach(e=>{ const k=e.call_id||(e.contact_id?"c"+e.contact_id:"")||e.email; if(!k) return;
-    const L=by[k]||(by[k]={id:String(k),events:[]}); L.events.push(e);
+function leadBuild(evs){ const byId={}, list=[];
+  const near=(a,b)=>{ if(!a||!b) return false; const x=new Date(a).getTime(), y=new Date(b).getTime(); return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<5*60000; };
+  // Retrouve l'appel d'un événement : par n° d'appel iClosed, sinon même e-mail + même heure, sinon (résultat / annulation / report) le dernier appel de ce contact.
+  const find=e=>{ if(e.call_id&&byId[e.call_id]) return byId[e.call_id];
+    const em=String(e.email||"").toLowerCase(); if(!em) return null; const c=list.filter(L=>String(L.email||"").toLowerCase()===em && (!e.call_id||!L.call_id));
+    let m=c.find(L=>near(L.start,e.start)); if(!m && e.type!=="booked") m=c.slice().sort((a,b)=>String(b.start||"").localeCompare(String(a.start||"")))[0];
+    return m||null; };
+  (evs||[]).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).forEach(e=>{ if(!e||!(e.call_id||e.email||e.contact_id)) return;
+    let L=find(e); if(!L){ L={id:String(e.call_id||((e.email||("c"+e.contact_id))+"|"+(e.start||""))).replace(/[^A-Za-z0-9@._|:-]/g,"_"), events:[]}; list.push(L); }
+    if(e.call_id){ L.call_id=e.call_id; byId[e.call_id]=L; }
+    L.events.push(e);
     ["first","last","email","phone","event","slug","setter","stage","contact_id"].forEach(f=>{ if(e[f]) L[f]=e[f]; });
     if(e.closer && (!/@/.test(e.closer) || !L.closer)) L.closer=e.closer;
     if(e.start) L.start=e.start;
-    if(e.type==="booked"||e.type==="rescheduled"){ L.status="booked"; L.outcome=""; }
+    if((e.type==="booked"||e.type==="rescheduled") && e.notes) L.info=e.notes; // réponses du lead au formulaire + source (import iClosed)
+    if(e.type==="booked"||e.type==="rescheduled"){ if(L.status!=="outcome"||e.type==="rescheduled"){ L.status="booked"; L.outcome=""; } }
     if(e.type==="cancelled"){ L.status="cancelled"; L.reason=e.reason||""; }
     if(e.type==="outcome"){ L.status="outcome"; L.outcome=e.outcome||""; L.reason=e.reason||""; L.notes=e.notes||""; } });
-  return Object.values(by).sort((a,b)=>String(b.start||"").localeCompare(String(a.start||""))); }
+  return list.sort((a,b)=>String(b.start||"").localeCompare(String(a.start||""))); }
+// Source de l'appel : la ligne « Source : … » (UTM) si elle existe, sinon le canal déduit du nom de l'événement iClosed.
+function leadSource(L){ const m=String(L.info||"").match(/^Source : (.*)$/m); if(m&&m[1]) return m[1];
+  const ev=String(L.event||"")+" "+String(L.slug||""); if(/\(i-s\)|setting/i.test(ev)) return "Setting Instagram"; if(/\(a\)/.test(ev)) return "Setting appel"; if(/\(l\)|linkedin/i.test(ev)) return "LinkedIn"; if(/\(i\)|insta/i.test(ev)) return "Instagram"; return ""; }
 function leadName(L){ return (((L.first||"")+" "+(L.last||"")).trim())||L.email||"(sans nom)"; }
 function leadCloser(L){ const c=String(L.closer||""); return /@/.test(c)?c.split("@")[0]:c; }
 function leadWhen(L){ if(!L.start) return "date ?"; try{ const d=new Date(L.start); if(isNaN(d)) return String(L.start); return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return String(L.start); } }
 function leadOutLabel(o){ const k=String(o||"").trim().toUpperCase().replace(/[\s-]+/g,"_"); return LEAD_OUT[k]||(o?String(o).replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase()):"Résultat"); }
 // État d'un appel : annulé · résultat saisi · à venir · passé sans résultat (à partir de 2 h après l'heure de début).
-function leadState(L){ if(L.status==="cancelled") return {k:"cancel", l:"Annulé", cl:"#9aa0b4"};
-  if(L.status==="outcome"){ const lab=leadOutLabel(L.outcome); const win=/^vente|acompte/i.test(lab); return {k:"done", l:lab, cl:win?"#7ee2a3":"#8fb4ff"}; }
-  const t=L.start?new Date(L.start).getTime():NaN; if(!isNaN(t) && t<Date.now()-2*3600*1000) return {k:"todo", l:"Sans résultat", cl:"#ff9a90"};
+function leadState(L){ if(L.status==="cancelled" || (L.status==="outcome" && /annul|cancel/i.test(String(L.outcome||"")))) return {k:"cancel", l:"Annulé", cl:"#9aa0b4"};
+  if(L.status==="outcome"){ const lab=leadOutLabel(L.outcome); const win=/^vente|acompte/i.test(lab), bad=/pr[ée]sentation|no.?show/i.test(lab); return {k:"done", l:lab, cl:win?"#7ee2a3":(bad?"#ffcf7a":"#8fb4ff")}; }
+  const t=L.start?new Date(L.start).getTime():NaN;
+  if(!isNaN(t) && t<Date.now()-14*86400*1000) return {k:"old", l:"Sans résultat (ancien)", cl:"#9aa0b4"}; // plus de 14 jours : on l'affiche, mais ce n'est plus une alerte
+  if(!isNaN(t) && t<Date.now()-2*3600*1000) return {k:"todo", l:"Sans résultat", cl:"#ff9a90"};
   return {k:"up", l:"À venir", cl:"#ffcf7a"}; }
 async function loadLeads(){ const box=$("leadsList"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
   if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
@@ -3979,14 +4032,15 @@ function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=esc
   const q=(($("ldSearch")&&$("ldSearch").value)||"").toLowerCase();
   // On montre les appels réservés : à venir, passés sans résultat, et ceux qui ont leur résultat. Seuls les annulés sortent de la liste.
   // Ordre : d'abord les passés sans résultat (à traiter), puis les à venir du plus proche au plus lointain, puis ceux avec résultat du plus récent au plus ancien.
-  const rk={todo:0,up:1,done:2};
-  const all=(LEADS||[]).filter(L=>leadState(L).k!=="cancel").sort((a,b)=>{ const ka=leadState(a).k, kb=leadState(b).k; if(rk[ka]!==rk[kb]) return rk[ka]-rk[kb]; const c=String(a.start||"").localeCompare(String(b.start||"")); return ka==="done"?-c:c; });
-  const cnt={all:all.length,todo:0,up:0,done:0}; all.forEach(L=>{ cnt[leadState(L).k]++; });
+  const rk={todo:0,up:1,done:2,old:3};
+  const all=(LEADS||[]).filter(L=>leadState(L).k!=="cancel").sort((a,b)=>{ const ka=leadState(a).k, kb=leadState(b).k; if(rk[ka]!==rk[kb]) return rk[ka]-rk[kb]; const c=String(a.start||"").localeCompare(String(b.start||"")); return (ka==="done"||ka==="old")?-c:c; });
+  const cnt={all:all.length,todo:0,up:0,done:0,old:0}; all.forEach(L=>{ cnt[leadState(L).k]++; });
   if(!(LEAD_F in cnt)) LEAD_F="all";
-  const chips=[["all","Tous"],["up","À venir"],["todo","Passés sans résultat"],["done","Avec résultat"]];
+  const chips=[["all","Tous"],["up","À venir"],["todo","Sans résultat (14 derniers jours)"],["done","Avec résultat"],["old","Anciens sans résultat"]];
   if($("ldChips")) $("ldChips").innerHTML=chips.map(c=>`<button type="button" class="${LEAD_F===c[0]?'on':''}" onclick="leadFilter('${c[0]}')">${c[1]} · ${cnt[c[0]]}</button>`).join("");
   let ls=all.filter(L=>LEAD_F==="all"||leadState(L).k===LEAD_F);
-  if(q) ls=ls.filter(L=>(leadName(L)+" "+(L.email||"")+" "+(L.closer||"")+" "+(L.setter||"")+" "+(L.event||"")).toLowerCase().includes(q));
+  if(q) ls=ls.filter(L=>(leadName(L)+" "+(L.email||"")+" "+(L.phone||"")+" "+(L.closer||"")+" "+(L.setter||"")+" "+(L.event||"")+" "+leadSource(L)).toLowerCase().includes(q));
+  const total=ls.length; const MAXL=120; if(!window._ldAll && ls.length>MAXL) ls=ls.slice(0,MAXL); // on n'affiche pas 400 fiches d'un coup : les 120 premières, puis un bouton
   if(!all.length){ box.innerHTML='<div class="card"><div class="empty">Aucun appel réservé pour l\'instant.<br><span class="sub2">Les prochains appels réservés dans iClosed apparaîtront ici automatiquement.</span></div></div>'; return; }
   if(!ls.length){ box.innerHTML='<div class="empty">Aucun appel dans cette vue.</div>'; return; }
   const TL={booked:"Appel réservé",rescheduled:"Appel reporté",cancelled:"Appel annulé",outcome:"Résultat ajouté"};
@@ -3995,14 +4049,24 @@ function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=esc
     const kv=(k,v)=>v?`<div class="kv" style="padding:6px 0"><span class="k">${k}</span><span class="v" style="text-align:right">${v}</span></div>`:"";
     return `<details class="cgfold" data-cid="${esc(key)}" ontoggle="cgTog(this)" ${CG_OPEN.has(key)?"open":""}>
       <summary><span class="nm">${esc(leadName(L))}</span><span class="pg">${esc(leadWhen(L))}</span>
-        <span class="rt">${leadCloser(L)?`<span class="pg">${esc(leadCloser(L))}</span>`:""}<span class="gbadge" style="border-color:${st.cl};color:${st.cl};font-weight:800">${esc(st.l)}</span></span></summary>
+        <span class="rt">${leadSource(L)?`<span class="pg">${esc(leadSource(L).split(" · ")[0])}</span>`:""}${leadCloser(L)?`<span class="pg">· ${esc(leadCloser(L))}</span>`:""}<span class="gbadge" style="border-color:${st.cl};color:${st.cl};font-weight:800">${esc(st.l)}</span></span></summary>
       <div class="card">
-        ${kv("Appel",esc(L.event||""))}${kv("Closer",esc(leadCloser(L)))}${kv("Setter",esc(L.setter||""))}${kv("Étape du contact",esc(L.stage||""))}
+        ${kv("Source",esc(leadSource(L)))}${kv("Appel",esc(L.event||""))}${kv("Closer",esc(leadCloser(L)))}${kv("Setter",esc(L.setter||""))}${kv("Étape du contact",esc(L.stage||""))}
         ${kv("E-mail",L.email?`<a href="mailto:${esc(L.email)}" style="color:#9fe9ff">${esc(L.email)}</a>`:"")}${kv("Téléphone",L.phone?`<a href="tel:${esc(L.phone)}" style="color:#9fe9ff">${esc(L.phone)}</a>`:"")}
         ${kv("Résultat",L.status==="outcome"?esc(leadOutLabel(L.outcome)):"")}${kv("Raison",esc(String(L.reason||"").replace(/_/g," ").toLowerCase()))}${L.notes?`<div class="sub2" style="margin:6px 0;white-space:pre-wrap">${esc(L.notes)}</div>`:""}
+        ${L.info?`<div class="hw-t" style="color:var(--faint);margin-top:10px">Réponses du lead</div><div class="sub2" style="margin:4px 0 0;white-space:pre-wrap;color:var(--txt);opacity:.9">${esc(String(L.info).replace(/^Source : .*\n?/,""))}</div>`:""}
         <div class="hw-t" style="color:var(--faint);margin-top:10px">Historique</div>
         ${L.events.map(e=>`<div class="sub2" style="padding:3px 0">${esc(whenAt(e.at))} — ${esc(TL[e.type]||e.type)}${e.type==="outcome"&&e.outcome?" : "+esc(leadOutLabel(e.outcome)):""}</div>`).join("")}
-      </div></details>`; }).join(""); }
+      </div></details>`; }).join("")+(total>ls.length?`<div style="text-align:center;margin:14px 0"><button type="button" class="btn ghost sm" style="width:auto" onclick="window._ldAll=true;renderLeads()">Afficher les ${total-ls.length} autres</button></div>`:""); }
+/* ===== SAISONS : l'ambiance change toute seule selon le mois (déc-fév hiver · mars-mai printemps · juin-août été · sept-nov automne) ===== */
+function seasonNow(){ const m=new Date().getMonth(); return (m===11||m<2)?"hiver":(m<5?"printemps":(m<8?"ete":"automne")); }
+const SEASON_LBL={hiver:"Hiver",printemps:"Printemps",ete:"Été",automne:"Automne"};
+function seasonFx(){ try{ if(document.getElementById("sfx")) return; const se=seasonNow(); const n=(window.innerWidth<760)?10:18; const el=document.createElement("div"); el.id="sfx"; el.className="sfx "+se; let h="";
+    const R=(a,b)=>a+Math.random()*(b-a);
+    for(let i=0;i<n;i++){ const sz=se==="hiver"?R(9,17):R(5,10); const st=`--x:${R(0,100).toFixed(1)}%;--o:${R(.18,.5).toFixed(2)};--t:${R(11,22).toFixed(1)}s;--dl:-${R(0,22).toFixed(1)}s;--dx:${R(-60,60).toFixed(0)}px;--r:${R(-320,320).toFixed(0)}deg;`+(se==="hiver"?`--s:${sz.toFixed(0)}px`:`--w:${sz.toFixed(0)}px;--h:${(se==="ete"?sz*0.6:sz*0.7).toFixed(0)}px`+(se==="ete"?`;--w:${(sz*0.6).toFixed(0)}px`:""));
+      h+=`<i style="${st}">${se==="hiver"?"❄":""}</i>`; }
+    el.innerHTML=h; document.body.appendChild(el); }catch(e){} }
+try{ seasonFx(); }catch(_){}
 /* ===== ICÔNES (trait fin, sobres) — utilisées par le menu et le hub ===== */
 const ICO={
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -4099,7 +4163,24 @@ function renderHome(){ const box=$("homeBox"); if(!box) return; const esc=escape
   const eodBlock=missY.length
     ? `<div class="hwarn" onclick="show('team')"><div class="hw-t">EOD non remplis — ${esc(dayLabel(yd))}</div><div class="hw-n">${esc(missY.join(" · "))}</div>${missT.length?`<div class="hw-s">Pas encore envoyé aujourd'hui : ${esc(missT.join(", "))}</div>`:""}</div>`
     : `<div class="hwarn ok" onclick="show('team')"><div class="hw-t">EOD — ${esc(dayLabel(yd))}</div><div class="hw-n">Tout le monde a rempli</div>${missT.length?`<div class="hw-s">Pas encore envoyé aujourd'hui : ${esc(missT.join(", "))}</div>`:""}</div>`;
-  box.innerHTML=`<div style="margin:6px 2px 12px"><div style="font-size:24px;font-weight:900;letter-spacing:-.02em">Bonjour Léa</div><div class="sub2" style="text-transform:capitalize;margin:2px 0 0">${esc(hello)}</div></div>
+  // ---- Petit jeu du quotidien : score du jour, série d'EOD complets, objectif du mois, podium ----
+  const leadsTodoN=(LEADS||[]).filter(L=>leadState(L).k==="todo").length;
+  const checks=[[missY.length===0,"EOD de la veille tous remplis"],[todo===0,"Aucun warning coach en attente"],[leadsTodoN===0,"Tous les appels récents ont un résultat"]];
+  const score=Math.round(checks.filter(c=>c[0]).length/checks.length*100), C=2*Math.PI*30, scol=score===100?"#34c759":(score>=66?"#ffcf7a":"#ff7a6b");
+  let streak=0; try{ let d=yd; for(let i=0;i<45;i++){ if(new Date(d+"T12:00:00").getDay()===0){ d=addDaysISO(d,-1); continue; } if(missing(d).length) break; streak++; d=addDaysISO(d,-1); } }catch(e){}
+  const obj=Number(SETTINGS.caObjectif)||0, objPct=obj?Math.min(100,Math.round(caEnc/obj*100)):0;
+  const palier=objPct>=100?"Objectif atteint":(objPct>=75?"Dernière ligne droite":(objPct>=50?"Mi-parcours passé":(objPct>=25?"Bien lancé":"C'est parti")));
+  const podium=(title,rows,unit)=>`<div><div class="gm-t">${title}</div>${rows.length?rows.slice(0,3).map((r,i)=>`<div class="pod-r"><span class="pod-m m${i+1}">${i+1}</span><span class="pod-n">${esc(r.n)}</span><span class="pod-v">${r.v} ${unit}${r.v>1?"s":""}${r.x?"<br>"+r.x:""}</span></div>`).join(""):`<div class="gm-s" style="padding:8px 0">Pas encore de résultat ce mois-ci.</div>`}</div>`;
+  let podC=[], podS=[]; try{ const o={}; monthCloses(M).forEach(v=>{ const n=v.closer||"—"; const c=(CLIENTS||[]).find(x=>x.id===v.id); const r=o[n]||(o[n]={n,v:0,ca:0}); r.v++; r.ca+=c?clientMontant(c):0; }); podC=Object.values(o).filter(r=>r.n!=="—").sort((a,b)=>(b.v-a.v)||(b.ca-a.ca)).map(r=>({n:r.n,v:r.v,x:eur(r.ca)}));
+    const s2={}; mE.filter(x=>x.role==="setter").forEach(x=>{ const r=P(x,"calls_booked")||bookedArr(x).length; if(!r) return; (s2[x.member]=s2[x.member]||{n:x.member,v:0}).v+=r; }); podS=Object.values(s2).sort((a,b)=>b.v-a.v); }catch(e){}
+  const gm=`<div class="gm">
+      <div><div class="gm-t">Score du jour</div><div class="gm-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="var(--line)"/><circle cx="37" cy="37" r="30" stroke="${scol}" stroke-dasharray="${(C*score/100).toFixed(1)} ${C.toFixed(1)}"/></svg>
+        <div><div class="gm-big" style="margin:0;color:${scol}">${score}<span style="font-size:15px"> %</span></div><div class="gm-ck">${checks.map(c=>`<div class="${c[0]?'ok':'ko'}">${c[0]?"✓":"✕"} <span style="color:var(--txt);opacity:.85">${c[1]}</span></div>`).join("")}</div></div></div></div>
+      <div><div class="gm-t">Série d'EOD complets</div><div class="gm-big">${streak} <span style="font-size:15px;color:var(--muted)">jour${streak>1?"s":""} d'affilée</span></div><div class="gm-dots">${Array.from({length:10},(_,i)=>`<b class="${i<Math.min(streak,10)?'on':''}"></b>`).join("")}</div><div class="gm-s">${streak>=10?"Série au top : toute l'équipe remplit.":(streak?"Encore "+(10-Math.min(streak,10))+" pour compléter la série.":"La série repart dès que tout le monde remplit.")}</div></div>
+      <div style="cursor:pointer" onclick="show('analytics')"><div class="gm-t">Objectif du mois</div>${obj?`<div class="gm-big">${objPct}<span style="font-size:15px"> %</span></div><div class="gm-bar"><span style="width:${Math.max(2,objPct)}%"></span></div><div class="gm-s">${eur(caEnc)} encaissés sur ${eur(obj)} · ${palier}</div>`:`<div class="gm-big" style="font-size:20px">${eur(caEnc)}</div><div class="gm-s">encaissés ce mois-ci. Fixe un objectif dans Analytics pour voir ta jauge.</div>`}</div>
+    </div>`;
+  box.innerHTML=`<div style="margin:6px 2px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap"><div><div style="font-size:26px;font-weight:900;letter-spacing:-.02em">Bonjour Léa</div><div class="sub2" style="text-transform:capitalize;margin:2px 0 0">${esc(hello)}</div></div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${SEASON_LBL[seasonNow()]}</span></div>
+    ${gm}
     ${eodBlock}
     ${warns.length?`<div class="card" style="${todo?'border:1.5px solid rgba(255,90,77,.7);background:linear-gradient(135deg,rgba(255,90,77,.12),rgba(255,90,77,.03))':''}"><div class="hw-t" style="color:${todo?'#ff9a90':'var(--muted)'}">Warnings clients remontés par les coachs${todo?" — "+todo+" à traiter":""}</div>
       ${warns.map(wRow).join("")}</div>`:""}
@@ -4116,7 +4197,9 @@ function renderHome(){ const box=$("homeBox"); if(!box) return; const esc=escape
       ${kp("Opening rate",pc(rep,conv),rep+" réponses / "+conv+" nouvelles conv")}
       ${kp("Setting rate",pc(rdvE,conv),rdvE+" RDV / "+conv+" nouvelles conv")}
       ${kp("Nouvelles conversations",conv,"setting écrit")}
-    </div>`; }
+    </div>
+    <div style="font-size:16px;font-weight:900;margin:20px 2px 0">Podium du mois</div>
+    <div class="pod">${podium("Closers — ventes signées",podC,"vente")}${podium("Setters — RDV pris",podS,"RDV")}</div>`; }
 async function loadTeam(){
   if(!fbReady()){ $("teamGrid").innerHTML=`<div class="empty">Backend non connecté.</div>`; return; }
   initFirebase();
