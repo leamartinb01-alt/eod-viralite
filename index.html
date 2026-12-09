@@ -656,6 +656,11 @@
   @keyframes xmBlink{0%,38%{opacity:1}50%,88%{opacity:.1}100%{opacity:1}}
   @media(prefers-reduced-motion:reduce){ .xm .bl{animation:none} }
   @media(min-width:1000px){ body.logged .xm{left:236px} }
+
+  /* ===== Changer son mot de passe ===== */
+  .pwm{position:fixed; inset:0; z-index:200; background:rgba(5,6,10,.72); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:18px}
+  .pwm-c{width:100%; max-width:380px; margin:0}
+  @media(max-width:760px){ #pwBtn{padding:7px 9px!important; font-size:11.5px!important} }
 </style>
 </head>
 <body>
@@ -684,7 +689,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 09/12/2026 x -->
+<!-- build 09/12/2026 y -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -698,7 +703,7 @@
     <div class="lg-word"><span>Écosystème</span><b class="grad-text">Viral</b></div>
     <div class="lg-tag" id="lgTag">L'espace de l'équipe.</div>
   </div>
-  <div class="lg-form"><div class="lg-in">
+  <div class="lg-form"><div class="lg-in" id="lgIn">
     <svg class="lg-logo"><use href="#logoV"/></svg>
     <h1>Connexion</h1>
     <p class="lg-sub" id="lgSub">Accède à ton espace.</p>
@@ -712,15 +717,38 @@
     <button class="btn" onclick="login()">Se connecter</button>
     <div id="loginErr" class="msg"></div>
     <div class="lg-foot"><a href="#" onclick="forgotPw();return false">Mot de passe oublié ?</a></div>
+  </div>
+  <div class="lg-in hide" id="rsBox">
+    <svg class="lg-logo"><use href="#logoV"/></svg>
+    <h1>Nouveau mot de passe</h1>
+    <p class="lg-sub" id="rsSub">Choisis ton nouveau mot de passe (8 caractères minimum).</p>
+    <label>Nouveau mot de passe</label>
+    <input id="rsPw1" type="password" placeholder="••••••••" autocomplete="new-password" style="margin-bottom:14px" />
+    <label>Confirme-le</label>
+    <input id="rsPw2" type="password" placeholder="••••••••" autocomplete="new-password" />
+    <button class="btn" onclick="doResetPw()">Enregistrer mon mot de passe</button>
+    <div id="rsMsg" class="msg"></div>
+    <div class="lg-foot"><a href="#" onclick="rsCancel();return false">Retour à la connexion</a></div>
   </div></div>
 </div>
+
+<div id="pwModal" class="pwm hide" onclick="if(event.target===this) closeChangePw()"><div class="card pwm-c">
+  <h2 style="margin:0 0 4px">Changer mon mot de passe</h2>
+  <p class="sub2" style="margin:0 0 14px">8 caractères minimum. Tu restes connecté·e ensuite.</p>
+  <label>Nouveau mot de passe</label><input id="cpPw1" type="password" autocomplete="new-password" style="margin-bottom:12px" />
+  <label>Confirme-le</label><input id="cpPw2" type="password" autocomplete="new-password" />
+  <button class="btn" style="margin-top:14px" onclick="doChangePw()">Enregistrer</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="closeChangePw()">Annuler</button>
+  <div id="cpMsg" class="msg"></div>
+</div></div>
 
 <!-- APP -->
 <div id="app" class="hide">
   <header class="top">
     <svg class="logo-eco-sm"><use href="#logoV"/></svg>
     <div><h1>Écosystème Viral</h1><div class="sub" id="todayLabel"></div></div>
-    <button id="logoutBtn" onclick="logout()" title="Se déconnecter" style="margin-left:auto;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">⎋ Déconnexion</button>
+    <button id="pwBtn" onclick="openChangePw()" title="Changer mon mot de passe" style="margin-left:auto;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">Mot de passe</button>
+    <button id="logoutBtn" onclick="logout()" title="Se déconnecter" style="margin-left:8px;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">⎋ Déconnexion</button>
   </header>
 
   <!-- MON EOD -->
@@ -1615,8 +1643,28 @@ $("pw").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
 if($("loginEmail")) $("loginEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") login(); });
 function togglePw(){ const i=$("pw"), b=$("eyeBtn"); if(!i) return; if(i.type==="password"){ i.type="text"; b.style.opacity="1"; b.style.color="var(--txt)"; } else { i.type="password"; b.style.opacity=""; b.style.color=""; } }
 // Au chargement : Firebase retient la session → on rentre directement si la personne est déjà connectée (et a toujours un accès).
+// 🔑 Lien « mot de passe oublié » : le changement se fait ICI, dans l'app (plus besoin de la page Firebase). Le lien du mail arrive avec ?mode=resetPassword&oobCode=…
+let RS_CODE="";
+function rsShow(on){ const a=$("lgIn"), b=$("rsBox"); if(a) a.classList.toggle("hide",!!on); if(b) b.classList.toggle("hide",!on); }
+function rsFromLink(){ try{ const q=new URLSearchParams(location.search); const code=q.get("oobCode"), mode=q.get("mode"); if(!code || (mode && mode!=="resetPassword")) return false; RS_CODE=code; rsShow(true);
+    initFirebase(); fbAuth().verifyPasswordResetCode(code).then(em=>{ const s=$("rsSub"); if(s) s.textContent="Compte : "+em+". Choisis ton nouveau mot de passe (8 caractères minimum)."; }).catch(()=>{ const m=$("rsMsg"); if(m){ m.className="msg err"; m.style.display="block"; m.textContent="Ce lien n'est plus valable (déjà utilisé ou trop ancien). Reviens à la connexion et reclique « Mot de passe oublié ? »."; } });
+    return true; }catch(e){ return false; } }
+function rsCancel(){ RS_CODE=""; rsShow(false); try{ history.replaceState(null,"",location.pathname); }catch(e){} }
+async function doResetPw(){ const m=$("rsMsg"), a=($("rsPw1").value||""), b=($("rsPw2").value||""); const say=(c,t)=>{ m.className="msg "+c; m.style.display="block"; m.textContent=t; };
+  if(a.length<8){ say("err","Il faut au moins 8 caractères."); return; } if(a!==b){ say("err","Les deux mots de passe ne sont pas identiques."); return; }
+  try{ initFirebase(); await fbAuth().confirmPasswordReset(RS_CODE,a); $("rsPw1").value=""; $("rsPw2").value=""; rsCancel(); const e=$("loginErr"); if(e){ e.className="msg ok"; e.style.display="block"; e.textContent="Mot de passe changé. Connecte-toi avec le nouveau."; } }
+  catch(err){ const c=(err&&err.code)||""; say("err",(c==="auth/expired-action-code"||c==="auth/invalid-action-code")?"Ce lien n'est plus valable (déjà utilisé ou trop ancien). Reclique « Mot de passe oublié ? » pour en recevoir un nouveau.":(c==="auth/weak-password"?"Mot de passe trop simple : choisis-en un plus long.":"Impossible de changer le mot de passe : "+((err&&err.message)||c))); } }
+// 🔑 Changer son mot de passe une fois connecté (sans e-mail).
+function openChangePw(){ const m=$("pwModal"); if(!m) return; $("cpPw1").value=""; $("cpPw2").value=""; const x=$("cpMsg"); x.style.display="none"; m.classList.remove("hide"); }
+function closeChangePw(){ const m=$("pwModal"); if(m) m.classList.add("hide"); }
+async function doChangePw(){ const m=$("cpMsg"), a=($("cpPw1").value||""), b=($("cpPw2").value||""); const say=(c,t)=>{ m.className="msg "+c; m.style.display="block"; m.textContent=t; };
+  if(a.length<8){ say("err","Il faut au moins 8 caractères."); return; } if(a!==b){ say("err","Les deux mots de passe ne sont pas identiques."); return; }
+  try{ const u=fbAuth().currentUser; if(!u){ say("err","Session expirée : reconnecte-toi."); return; } await u.updatePassword(a); $("cpPw1").value=""; $("cpPw2").value=""; say("ok","Mot de passe changé."); setTimeout(closeChangePw,1200); }
+  catch(err){ const c=(err&&err.code)||""; say("err",c==="auth/requires-recent-login"?"Par sécurité, déconnecte-toi, reconnecte-toi, puis recommence tout de suite.":(c==="auth/weak-password"?"Mot de passe trop simple : choisis-en un plus long.":"Impossible : "+((err&&err.message)||c))); } }
 window.addEventListener("load", ()=>{ try{ localStorage.removeItem("ev_auth_v1"); }catch(e){} // l'ancienne mémorisation (qui gardait le code en clair) est effacée
-  if(!fbReady() || typeof firebase==="undefined" || !firebase.auth) return; try{ fbAuth().onAuthStateChanged(u=>{ if(u && !_entered) enterWithUser(u, true, false); }); }catch(e){} });
+  if(!fbReady() || typeof firebase==="undefined" || !firebase.auth) return;
+  if(rsFromLink()) return; // on arrive par un lien « nouveau mot de passe » : on affiche le formulaire, sans entrer dans l'app
+  try{ fbAuth().onAuthStateChanged(u=>{ if(u && !_entered) enterWithUser(u, true, false); }); }catch(e){} });
 
 /* ===================== RÉGLAGES (listes éditables partagées) ===================== */
 const SETTINGS_DEFAULT={
