@@ -555,12 +555,15 @@
   /* ===== SAISONS : petite ambiance qui change toute seule (hiver, printemps, été, automne) ===== */
   .sfx{position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden}
   .sfx i{position:absolute; top:-6vh; left:var(--x); font-style:normal; opacity:var(--o); font-size:var(--s); width:var(--w,auto); height:var(--h,auto); animation:sfxFall var(--t) linear infinite; animation-delay:var(--dl); will-change:transform}
-  .sfx.hiver i{color:#fff; text-shadow:0 0 8px rgba(255,255,255,.7)}
+  .sfx.hiver i{background:#fff; border-radius:50%; box-shadow:0 0 6px 1px rgba(255,255,255,.55); filter:blur(var(--bl,0))}
+  .sfx.hiver i.fl{background:none; border-radius:0; box-shadow:none; filter:none}
+  .sfx.hiver i.fl svg{display:block; width:100%; height:100%; fill:none; stroke:#fff; stroke-width:1.25; stroke-linecap:round; filter:drop-shadow(0 0 3px rgba(255,255,255,.65))}
   .sfx.printemps i{background:linear-gradient(135deg,#ffd1e6,#ff9ec4); border-radius:80% 0 80% 0}
   .sfx.automne i{background:linear-gradient(135deg,#ffb25e,#c2562b); border-radius:70% 0 70% 0}
   .sfx.ete i{top:auto; bottom:-4vh; background:#ffd98a; border-radius:50%; box-shadow:0 0 10px 2px rgba(255,217,138,.7); animation-name:sfxRise}
   @keyframes sfxFall{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),112vh,0) rotate(var(--r))}}
   @keyframes sfxRise{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(var(--dx),-112vh,0)}}
+  @media(min-width:1000px){ body.logged .sfx{left:236px} } /* sur ordinateur, la bande de gauche démarre après le menu : les flocons se voient des deux côtés */
   @media(prefers-reduced-motion:reduce){ .sfx{display:none} }
   .season-chip{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--muted)}
   /* ===== Accueil : score du jour, série, objectif, podium ===== */
@@ -632,7 +635,7 @@
   .hero-d{color:rgba(255,255,255,.78); font-size:13.5px; text-transform:capitalize; margin:2px 0 10px}
   .hero .season-chip{background:rgba(0,0,0,.35); color:#fff; border-color:rgba(255,255,255,.25); backdrop-filter:blur(4px)}
   @media(max-width:760px){ .hero{height:150px; border-radius:16px} .hero-h{font-size:24px} .hero-t{left:16px; top:14px} }
-  .lg-scene{position:absolute; left:0; right:0; bottom:0; height:clamp(150px,30vh,260px); opacity:.96}
+  .lg-scene{position:absolute; left:0; right:0; bottom:0; height:clamp(170px,34vh,300px); -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42%); mask-image:linear-gradient(180deg,transparent 0,#000 42%)}
   .lg-art .lg-word,.lg-art .lg-tag{z-index:1} .lg-art{padding-bottom:calc(clamp(150px,30vh,260px) + 26px)}
   @media(max-width:860px){ .lg-scene{height:120px} .lg-art{padding-bottom:132px; justify-content:flex-start} }
 
@@ -645,6 +648,14 @@
   .mh-tx{flex:1; font-size:14.5px; line-height:1.35} .mh-go{flex:0 0 auto; font-size:12.5px; font-weight:700; color:#ffb27a; white-space:nowrap}
   .mh-row:hover .mh-go{text-decoration:underline}
   @media(max-width:760px){ .gm[style]{grid-template-columns:1fr!important} }
+
+  /* ===== Guirlande de saison (SVG) ===== */
+  .xm{height:44px} .xm svg{display:block; position:static; width:100%; height:44px}
+  .xm .tw{animation:xmTw 3s ease-in-out infinite}
+  .xm .bl{animation:xmBlink 1.8s ease-in-out infinite}
+  @keyframes xmBlink{0%,38%{opacity:1}50%,88%{opacity:.1}100%{opacity:1}}
+  @media(prefers-reduced-motion:reduce){ .xm .bl{animation:none} }
+  @media(min-width:1000px){ body.logged .xm{left:236px} }
 </style>
 </head>
 <body>
@@ -673,7 +684,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 09/12/2026 q -->
+<!-- build 09/12/2026 w -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -756,6 +767,12 @@
       <div class="hint" style="margin-top:4px">Calculé depuis les EOD : appels des closers (présence, closing, sources) et chiffres des setters (opening rate, setting rate). Choisis la période : mois, semaine ou jour.</div>
     </div>
     <div id="analyticsBox" style="margin-top:12px"></div>
+    <!-- Déplacés depuis l'onglet Équipe : tout ce qui est chiffres vit ici -->
+    <div id="anExtras" class="hide" style="margin-top:12px">
+      <details id="convCard" class="card foldcard"><summary><span>Conversions du mois (setters → closers)</span><span class="chev">▸</span></summary><div id="convList" style="margin-top:8px"></div></details>
+      <details id="closedCard" class="card foldcard"><summary><span>Closés du mois (liste nominative)</span><span class="chev">▸</span></summary><div id="closedList" style="margin-top:8px"></div></details>
+      <div class="hide"><div id="sourcesList"></div></div>
+    </div>
   </div>
 
   <!-- ÉQUIPE -->
@@ -769,9 +786,6 @@
         <p class="sub2" id="teamToday" style="margin-top:8px">—</p>
         <div class="stat" id="teamStats"></div>
       </div>
-      <details id="convCard" class="card foldcard" open><summary><span>📊 Conversions (temps réel)</span><span class="chev">▸</span></summary><div id="convList" style="margin-top:8px"></div></details>
-      <details id="sourcesCard" class="card foldcard" open><summary><span>🌐 Sources des leads</span><span class="chev">▸</span></summary><div id="sourcesList" style="margin-top:8px"></div></details>
-      <details id="closedCard" class="card foldcard" open><summary><span>🎯 Closés du mois</span><span class="chev">▸</span></summary><div id="closedList" style="margin-top:8px"></div></details>
       <details id="warnCard" class="card foldcard hide" open style="border-color:var(--red)"><summary><span style="color:var(--red)">⚠️ Warnings clients</span><span class="chev">▸</span></summary><div id="warnList" style="margin-top:8px"></div></details>
       <details id="digestCard" class="card foldcard" open><summary><span>📆 Résumé des EOD par jour</span><span class="chev">▸</span></summary><div id="digestList" style="margin-top:8px"></div></details>
       <details id="insightCard" class="card foldcard hide" open><summary><span>À noter 👀</span><span class="chev">▸</span></summary><div id="teamInsights" style="margin-top:8px"></div></details>
@@ -1548,6 +1562,7 @@ let LOGIN_NAME=""; // nom de la personne connectée (via identifiant individuel)
 function applyNavAccess(){
   $("login").classList.add("hide"); $("app").classList.remove("hide"); $("nav").classList.remove("hide");
   document.body.classList.add("logged"); // active la mise en page ordinateur (menu à gauche)
+  try{ garlandFx(); }catch(_){} // la guirlande se recale sur la zone de contenu
   guardDbForViewer(); // verrou lecture seule (Head of Sales / Montants) dès la connexion
   document.body.classList.toggle("readonly", isViewer()); // bandeau + désactivation visuelle des champs
   document.body.classList.toggle("montants-only", isMontantsOnly()); // accès Montants : n'affiche que le tableau des encaissements
@@ -3596,6 +3611,7 @@ function fillAnMonths(){ const sel=$("anMonth"); if(!sel) return; const cur=sel.
 async function saveCaObjectif(){ const el=$("anObjInput"); if(!el) return; const v=Number(String(el.value||"").replace(/[^0-9.]/g,""))||0; SETTINGS.caObjectif=v;
   if(fbReady()){ initFirebase(); try{ await db.collection("setter_stats").doc(SETTINGS_DOC).set({isSettings:true, caObjectif:v},{merge:true}); }catch(e){} } renderAnalytics(); }
 function renderAnalytics(){ const box=$("analyticsBox"); if(!box) return;
+  try{ const ex=$("anExtras"); if(ex){ const on=(ACCESS!=="manager" && anRange().mode==="month"); ex.classList.toggle("hide",!on); if(on){ renderConversions(anRange().M); renderClosed(anRange().M); } } }catch(e){}
   const R=anRange(), M=R.M, isMonth=(R.mode==="month"), money=(isAdmin()&&isMonth); // les montants (CA, objectif) = admin seulement, et au mois
   const monthEods=(EODS||[]).filter(x=>{ const d=x.report_date||""; return d>=R.from && d<=R.to; });
   // 👤 Manager du pôle setting : il ne voit QUE ses setters (appel + écrit) — chiffres, taux, et leurs EOD. Rien sur les closers, les ventes ni l'argent.
@@ -4115,7 +4131,7 @@ function renderMyHome(){ const box=$("homeBox"); if(!box) return; const esc=esca
     else if(ACCESS==="coach"){ const n=(CLIENTS||[]).filter(isSuivi).filter(c=>coachesOf(c).some(x=>eqName(x,me))).length; kpis=kp("Mes élèves suivis",n)+kp("EOD envoyés ce mois",mine.length); } }catch(e){}
   const row=x=>`<div class="mh-row${x.done?' ok':''}${x.urgent&&!x.done?' ur':''}" onclick="${x.tab==='@iclosed'?"window.open('https://app.iclosed.io/app/ai-scheduler/scheduled-events','_blank','noopener')":"show('"+x.tab+"')"}"><span class="mh-ck">${x.done?"✓":""}</span><span class="mh-tx"><b>${x.title}</b>${x.sub?`<br><span class="sub2" style="font-size:12.5px">${x.sub}</span>`:""}</span><span class="mh-go">${x.done?"":(x.tab==="@iclosed"?"Ouvrir iClosed →":"Y aller →")}</span></div>`;
   const todo=tasks.filter(x=>!x.done), ok=tasks.filter(x=>x.done);
-  box.innerHTML=`<div class="hero hero-${seasonNow()}">${sceneSvg()}<div class="hero-t"><div class="hero-h">Bonjour ${esc(first)}</div><div class="hero-d">${esc(hello)}</div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${isXmas()?"Noël":SEASON_LBL[seasonNow()]}</span></div></div>
+  box.innerHTML=`<div class="hero hero-${seasonNow()}">${sceneSvg(true)}<div class="hero-t"><div class="hero-h">Bonjour ${esc(first)}</div><div class="hero-d">${esc(hello)}</div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${isXmas()?"Noël":SEASON_LBL[seasonNow()]}</span></div></div>
     <div class="gm" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <div><div class="gm-t">Ma journée</div><div class="gm-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="var(--line)"/><circle cx="37" cy="37" r="30" stroke="${scol}" stroke-dasharray="${(C*score/100).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="gm-big" style="margin:0;color:${scol}">${score}<span style="font-size:15px"> %</span></div><div class="gm-s">${todo.length?todo.length+" chose"+(todo.length>1?"s":"")+" à faire":"Tout est fait pour aujourd'hui."}</div></div></div></div>
       ${canView("form")?`<div><div class="gm-t">Ma série d'EOD</div><div class="gm-big">${streak} <span style="font-size:15px;color:var(--muted)">jour${streak>1?"s":""} d'affilée</span></div><div class="gm-dots">${Array.from({length:10},(_,i)=>`<b class="${i<Math.min(streak,10)?'on':''}"></b>`).join("")}</div></div>`:`<div><div class="gm-t">Équipe</div><div class="gm-s" style="margin-top:10px">Tu suis les EOD de ton pôle.</div></div>`}
@@ -4234,64 +4250,91 @@ function renderLeads(){ const box=$("leadsList"); if(!box) return; const esc=esc
 /* ===== SAISONS : l'ambiance change toute seule selon le mois (déc-fév hiver · mars-mai printemps · juin-août été · sept-nov automne) ===== */
 function seasonNow(){ const m=new Date().getMonth(); return (m===11||m<2)?"hiver":(m<5?"printemps":(m<8?"ete":"automne")); }
 const SEASON_LBL={hiver:"Hiver",printemps:"Printemps",ete:"Été",automne:"Automne"};
+const SNOWFLAKE='<svg viewBox="0 0 24 24" aria-hidden="true"><g>'+[0,60,120].map(a=>'<g transform="rotate('+a+' 12 12)"><path d="M12 2v20M12 5.2l-2.6-2.4M12 5.2l2.6-2.4M12 18.8l-2.6 2.4M12 18.8l2.6 2.4M12 8.4l-2-1.8M12 8.4l2-1.8M12 15.6l-2 1.8M12 15.6l2 1.8"/></g>').join('')+'</g></svg>';
 function seasonFx(){ try{ if(document.getElementById("sfx")) return; const se=seasonNow(); const n=(window.innerWidth<760)?8:18; const el=document.createElement("div"); el.id="sfx"; el.className="sfx "+se; let h="";
     const R=(a,b)=>a+Math.random()*(b-a);
-    for(let i=0;i<n;i++){ const sz=se==="hiver"?R(11,21):R(5,10); const side=(window.innerWidth<760)?5:9; const st=`--x:${(i%2?R(0,side):R(100-side,100)).toFixed(1)}%;--o:${R(.32,.78).toFixed(2)};--t:${R(11,22).toFixed(1)}s;--dl:-${R(0,22).toFixed(1)}s;--dx:${R(-14,14).toFixed(0)}px;--r:${R(-320,320).toFixed(0)}deg;`+(se==="hiver"?`--s:${sz.toFixed(0)}px`:`--w:${sz.toFixed(0)}px;--h:${(se==="ete"?sz*0.6:sz*0.7).toFixed(0)}px`+(se==="ete"?`;--w:${(sz*0.6).toFixed(0)}px`:""));
-      h+=`<i style="${st}">${se==="hiver"?"❄":""}</i>`; }
+    for(let i=0;i<n;i++){ const sz=se==="hiver"?R(11,21):R(5,10); const side=(window.innerWidth<760)?5:9; const st=`--x:${(i%2?R(0,side):R(100-side,100)).toFixed(1)}%;--o:${R(.32,.78).toFixed(2)};--t:${R(11,22).toFixed(1)}s;--dl:-${R(0,22).toFixed(1)}s;--dx:${R(-14,14).toFixed(0)}px;--r:${R(-320,320).toFixed(0)}deg;`+(se==="hiver"?(i%3===2?`--w:${(sz*0.3).toFixed(1)}px;--h:${(sz*0.3).toFixed(1)}px;--bl:1px`:`--w:${(sz*0.92).toFixed(0)}px;--h:${(sz*0.92).toFixed(0)}px`):`--w:${sz.toFixed(0)}px;--h:${(se==="ete"?sz*0.6:sz*0.7).toFixed(0)}px`+(se==="ete"?`;--w:${(sz*0.6).toFixed(0)}px`:""));
+      const flake=(se==="hiver" && i%3!==2); h+=`<i class="${flake?'fl':''}" style="${st}">${flake?SNOWFLAKE:""}</i>`; }
     el.innerHTML=h; document.body.appendChild(el); }catch(e){} }
-// 🎄 Période de Noël (1er décembre → 2 janvier) : une guirlande lumineuse en haut de l'écran, en plus des flocons.
 function isXmas(){ const d=new Date(), m=d.getMonth(); return m===11 || (m===0 && d.getDate()<=2); }
-function xmasFx(){ try{ if(!isXmas() || document.getElementById("xm")) return; const n=(window.innerWidth<760)?14:30; const cols=["#ff5a4d","#ffd166","#7ee2a3","#fff3d6","#ff8fd0"]; let bulbs="", d="M0,2";
-    for(let i=0;i<n;i++){ const x0=i*100/n, x1=(i+1)*100/n, xm=(x0+x1)/2; d+=` Q${xm.toFixed(2)},13 ${x1.toFixed(2)},2`; const c=cols[i%cols.length]; bulbs+=`<i style="left:${xm.toFixed(2)}%;--c:${c};animation-delay:-${(i*0.37%2.4).toFixed(2)}s"></i>`; }
-    const el=document.createElement("div"); el.id="xm"; el.className="xm"; el.innerHTML=`<svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>${bulbs}`; document.body.appendChild(el);
-    const t=document.getElementById("lgTag"); if(t) t.textContent="L'espace de l'équipe · Joyeuses fêtes"; }catch(e){} }
-/* ===== DÉCOR DE SAISON : une petite scène dessinée (village sous la neige, sapin, bonhomme de neige, cadeaux, lanterne à Noël ;
-   collines en fleurs au printemps ; plage en été ; forêt rousse en automne). Dessin maison en SVG, aucune image externe. ===== */
-function sceneSvg(){ const se=seasonNow(), xm=isXmas(); const o=[]; const P=(x)=>o.push(x);
-  const house=(x,y,w,h,body,roof,win)=>{ P(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${body}"/><path d="M${x-4},${y} L${x+w/2},${y-h*0.62} L${x+w+4},${y}Z" fill="${roof}"/>`); P(`<rect x="${x+w*0.18}" y="${y+h*0.3}" width="${w*0.22}" height="${h*0.28}" rx="1" fill="${win}"/><rect x="${x+w*0.6}" y="${y+h*0.3}" width="${w*0.22}" height="${h*0.28}" rx="1" fill="${win}"/>`); };
-  if(se==="hiver"){
-    P(`<circle cx="528" cy="30" r="15" fill="#fff6d8" opacity=".9"/><circle cx="528" cy="30" r="26" fill="#fff6d8" opacity=".12"/>`);
-    [[60,22],[150,14],[250,30],[340,12],[430,24],[575,58]].forEach(a=>P(`<circle cx="${a[0]}" cy="${a[1]}" r="1.2" fill="#fff" opacity=".8"/>`));
-    P(`<path d="M0,128 Q120,100 260,124 T600,112 V160 H0Z" fill="#cfd8ee" opacity=".55"/>`);
-    house(352,98,34,30,"#3a2f55","#f4f7ff","#ffd166"); house(392,90,42,38,"#4a3a63","#f4f7ff","#ffd166"); house(442,102,30,26,"#3a2f55","#f4f7ff","#ffcf7a");
-    P(`<rect x="408" y="62" width="9" height="16" fill="#4a3a63"/><path d="M405,62 L412.5,44 L420,62Z" fill="#f4f7ff"/>`);
-    P(`<path d="M0,142 Q160,118 320,138 T600,130 V160 H0Z" fill="#f4f7ff"/>`);
-    P(`<rect x="104" y="128" width="9" height="14" fill="#6b4a2f"/><path d="M108,52 L134,92 H82Z" fill="#2a8c69"/><path d="M108,72 L141,114 H75Z" fill="#23795b"/><path d="M108,94 L148,134 H68Z" fill="#1f6f54"/>`);
-    P(`<path d="M96,90 Q108,96 120,90" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/><path d="M88,112 Q108,120 128,112" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`);
-    if(xm){ P(`<path d="M108,40 l3.4,7.4 8,.9 -6,5.4 1.7,7.9 -7.1,-4.1 -7.1,4.1 1.7,-7.9 -6,-5.4 8,-.9z" fill="#ffd166"/>`);
-      [[100,84,"#ff5a4d"],[117,100,"#ffd166"],[92,106,"#ff8fd0"],[124,124,"#ff5a4d"],[84,128,"#ffd166"],[106,118,"#7ee2ff"]].forEach(b=>P(`<circle class="tw" cx="${b[0]}" cy="${b[1]}" r="2.6" fill="${b[2]}"/>`));
-      P(`<rect x="140" y="124" width="20" height="16" rx="2" fill="#e04c6b"/><rect x="148.5" y="124" width="3" height="16" fill="#ffd166"/><rect x="140" y="130" width="20" height="3" fill="#ffd166"/><path d="M150,124 q-7,-8 -2,-8 q4,0 2,8 q-2,-8 2,-8 q5,0 -2,8" fill="#ffd166"/>`);
-      P(`<rect x="52" y="128" width="15" height="12" rx="2" fill="#9d4db0"/><rect x="58" y="128" width="3" height="12" fill="#fff"/><rect x="52" y="132.5" width="15" height="2.5" fill="#fff"/>`); }
-    P(`<circle cx="222" cy="128" r="14" fill="#fff"/><circle cx="222" cy="107" r="10" fill="#fff"/><rect x="214" y="90" width="16" height="9" rx="1" fill="#2b2238"/><rect x="210" y="98" width="24" height="2.6" rx="1" fill="#2b2238"/>`);
-    P(`<circle cx="218.5" cy="105" r="1.3" fill="#2b2238"/><circle cx="225.5" cy="105" r="1.3" fill="#2b2238"/><path d="M222,108 l9,2 -9,1.6z" fill="#ff8b47"/><path d="M212,115 h20 v4 h-6 v9 h-4 v-9 h-10z" fill="#e04c6b"/><circle cx="222" cy="124" r="1.3" fill="#2b2238"/><circle cx="222" cy="131" r="1.3" fill="#2b2238"/>`);
-    P(`<rect x="288" y="92" width="3" height="48" fill="#2b2238"/><path d="M281,92 h17 l-3,-5 h-11z" fill="#2b2238"/><rect x="283" y="74" width="13" height="14" rx="2" fill="#ffd166" class="tw"/><circle cx="289.5" cy="81" r="22" fill="#ffd166" opacity=".16"/><path d="M281,74 h17 l-8.5,-7z" fill="#2b2238"/>`);
-  } else if(se==="printemps"){
-    P(`<circle cx="520" cy="34" r="17" fill="#ffe7a3"/><circle cx="520" cy="34" r="30" fill="#ffe7a3" opacity=".15"/>`);
-    P(`<path d="M0,126 Q130,96 270,120 T600,108 V160 H0Z" fill="#7bc47f" opacity=".6"/><path d="M0,142 Q170,116 330,138 T600,128 V160 H0Z" fill="#59ad63"/>`);
-    house(404,100,40,30,"#f6e6d0","#e07a5f","#8ecae6");
-    [[96,112],[178,104],[330,116]].forEach((t,i)=>{ P(`<rect x="${t[0]-2.5}" y="${t[1]}" width="5" height="${144-t[1]}" fill="#7a5237"/>`); [[0,-10,15],[-12,-2,11],[12,-2,11],[0,-22,10]].forEach((c,j)=>P(`<circle cx="${t[0]+c[0]}" cy="${t[1]+c[1]}" r="${c[2]}" fill="${(i+j)%2?'#ffb7d5':'#ff9ec4'}"/>`)); });
-    [[40,"#ff6b8a"],[62,"#ffd166"],[230,"#ff8fd0"],[252,"#ff6b8a"],[276,"#ffd166"],[490,"#ff8fd0"],[512,"#ff6b8a"],[548,"#ffd166"]].forEach(f=>P(`<path d="M${f[0]},146 v-13" stroke="#2f7d3f" stroke-width="1.6"/><path d="M${f[0]-4},133 q4,-9 8,0 q-4,5 -8,0z" fill="${f[1]}"/>`));
-    P(`<path d="M300,46 q5,-5 10,0 q5,-5 10,0 M346,30 q4,-4 8,0 q4,-4 8,0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>`);
-  } else if(se==="ete"){
-    P(`<circle cx="500" cy="42" r="22" fill="#ffd166"/><circle cx="500" cy="42" r="40" fill="#ffd166" opacity=".16"/>`);
-    for(let i=0;i<12;i++){ const a=i*Math.PI/6; P(`<path d="M${(500+28*Math.cos(a)).toFixed(1)},${(42+28*Math.sin(a)).toFixed(1)} L${(500+36*Math.cos(a)).toFixed(1)},${(42+36*Math.sin(a)).toFixed(1)}" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>`); }
-    P(`<rect x="0" y="104" width="600" height="56" fill="#2e9cc4"/><path d="M0,112 q15,-6 30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0" stroke="#bfeaff" stroke-width="1.6" fill="none" opacity=".7"/>`);
-    P(`<path d="M0,160 V136 Q110,118 240,134 T420,150 L460,160Z" fill="#f2d6a2"/>`);
-    P(`<path d="M352,104 l22,0 -5,9 h-12z" fill="#fff"/><path d="M362,104 V74 l15,26z" fill="#ff8b47"/><path d="M360,104 V80 l-11,20z" fill="#fff"/>`);
-    P(`<path d="M92,140 Q98,100 108,78" stroke="#7a5237" stroke-width="5" fill="none" stroke-linecap="round"/>`); [[-34,-4],[-24,-20],[0,-26],[24,-18],[34,-2]].forEach(l=>P(`<path d="M108,78 Q${108+l[0]/2},${78+l[1]-8} ${108+l[0]},${78+l[1]+10}" stroke="#2f9e5b" stroke-width="5" fill="none" stroke-linecap="round"/>`));
-    P(`<path d="M190,142 V112" stroke="#7a5237" stroke-width="2.4"/><path d="M164,114 Q190,88 216,114Z" fill="#e04c6b"/><path d="M177,114 Q190,92 203,114Z" fill="#fff"/><rect x="172" y="140" width="34" height="4" rx="2" fill="#9d4db0"/>`);
+/* ===== GUIRLANDE DE SAISON (haut de l'écran) : fils lumineux fins en hiver, liane fleurie au printemps, guinguette en été, liane de feuilles en automne. ===== */
+function garlandFx(){ try{ const old=document.getElementById("xm"); if(old) old.remove(); const se=seasonNow(); const host=document.createElement("div"); host.id="xm"; host.className="xm xm-"+se; document.body.appendChild(host);
+    const W=Math.max(320,Math.round(host.getBoundingClientRect().width||window.innerWidth)), H=44, span=W<760?96:132, n=Math.ceil(W/span)+1, f=v=>v.toFixed(1); let o="", k=0;
+    const strand=(y0,sag,shift,step,draw,wire)=>{ let d=""; for(let i=-1;i<n;i++){ const x0=i*span+shift, x1=x0+span, cx=(x0+x1)/2, cy=y0+sag*2; d+=(d?" ":"")+`M${f(x0)},${y0} Q${f(cx)},${f(cy)} ${f(x1)},${y0}`;
+        for(let t=step/2;t<1;t+=step){ const u=1-t, x=u*u*x0+2*u*t*cx+t*t*x1, y=u*u*y0+2*u*t*cy+t*t*y0, a=Math.atan2(2*u*(cy-y0)+2*t*(y0-cy), 2*u*(cx-x0)+2*t*(x1-cx))*180/Math.PI; if(x>-10&&x<W+10) draw(x,y,a,k++); } }
+      o=`<path d="${d}" fill="none" stroke="${wire[0]}" stroke-width="${wire[1]}" stroke-linecap="round"/>`+o; };
+    let body="";
+    if(se==="hiver"){ const cols=["#ffe9b8","#ffd58a","#fff6e0"];
+      strand(0,9,0,0.2,(x,y,a,i)=>{ body+=`<rect x="${f(x-0.9)}" y="${f(y-0.4)}" width="1.8" height="2.2" rx=".5" fill="#6b6f80"/><g class="bl" style="animation-delay:-${(i%2?0.9:0).toFixed(1)}s"><circle cx="${f(x)}" cy="${f(y+2.6)}" r="9" fill="url(#xmg)"/><ellipse cx="${f(x)}" cy="${f(y+3.6)}" rx="1.8" ry="2.4" fill="${cols[i%3]}"/></g>`; },["rgba(255,255,255,.26)",0.9]);
+      strand(0,15,span/2,0.25,(x,y,a,i)=>{ body+=`<g class="bl" style="animation-delay:-${((i%3)*0.6).toFixed(1)}s"><circle cx="${f(x)}" cy="${f(y+1.6)}" r="5.5" fill="url(#xmg)" fill-opacity=".8"/><circle cx="${f(x)}" cy="${f(y+1.6)}" r="1.2" fill="#fff3d6"/></g>`; },["rgba(255,255,255,.16)",0.7]);
+    } else if(se==="ete"){
+      strand(0,10,0,0.25,(x,y,a,i)=>{ body+=`<circle cx="${f(x)}" cy="${f(y+5)}" r="11" fill="url(#xmg)"/><rect x="${f(x-1.3)}" y="${f(y-0.5)}" width="2.6" height="3" rx=".6" fill="#4a4660"/><circle class="bl" style="animation-delay:-${(i%2?0.9:0).toFixed(1)}s" cx="${f(x)}" cy="${f(y+5.6)}" r="3.4" fill="#ffd98a"/><circle cx="${f(x-1)}" cy="${f(y+4.6)}" r="1" fill="#fff" fill-opacity=".7"/>`; },["rgba(255,255,255,.3)",1]);
+    } else { const sp=se==="printemps", leaf=sp?["#8fc98c","#6fb27a","#a8d8a0"]:["#e0762f","#c9502c","#f0a23a","#a8402a"], flo=["#ffc2d6","#ffd9e6","#f7a8c8"];
+      strand(0,9,0,0.125,(x,y,a,i)=>{ const side=i%2?1:-1, rot=a+side*62; body+=`<path d="M0,0 q3.2,-2.6 7.4,0 q-4.2,2.6 -7.4,0z" fill="${leaf[i%leaf.length]}" fill-opacity=".92" transform="translate(${f(x)},${f(y)}) rotate(${f(rot)})"/>`;
+        if(sp && i%4===1){ let p=""; for(let q=0;q<5;q++){ const an=q*72*Math.PI/180; p+=`<circle cx="${f(x+2.3*Math.cos(an))}" cy="${f(y+4+2.3*Math.sin(an))}" r="1.7" fill="${flo[(i+q)%3]}"/>`; } body+=p+`<circle cx="${f(x)}" cy="${f(y+4)}" r="1" fill="#ffe08a"/>`; }
+        if(!sp && i%5===2) body+=`<circle cx="${f(x)}" cy="${f(y+3.4)}" r="1.5" fill="#b0302a"/><circle cx="${f(x+2.4)}" cy="${f(y+4.4)}" r="1.3" fill="#c9462a"/>`; },[sp?"#6f9f74":"#8a5a3c",1.1]);
+    }
+    host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="xmg"><stop offset="0" stop-color="${se==="ete"?"#ffcf7a":"#ffe2a6"}" stop-opacity=".5"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient></defs>${o}${body}</svg>`;
+    const t=document.getElementById("lgTag"); if(t && isXmas()) t.textContent="L'espace de l'équipe · Joyeuses fêtes"; }catch(e){} }
+let _xmT=null; window.addEventListener("resize",()=>{ clearTimeout(_xmT); _xmT=setTimeout(garlandFx,250); });
+/* ===== DÉCOR DE SAISON v2 : paysage en couches (ciel dégradé, astre, crêtes, forêt en silhouette, lumières chaudes, brume). ===== */
+function sceneSvg(wide){ const se=seasonNow(), xm=isXmas(); // wide = bandeau très large (accueil) : on cadre plus bas pour garder la lune et la cime du sapin
+  let sd=se.length*9973+7; const rnd=()=>{ sd=(sd*16807)%2147483647; return (sd&0xffff)/0xffff; }; const R=(a,b)=>a+rnd()*(b-a); const o=[]; const P=x=>o.push(x); const f=v=>v.toFixed(1);
+  const PAL={
+    hiver:    {sky:["#0b0d2a","#231f52","#5a3f7c"], orb:["#fff6dc",478,38,11], rid:["#3b3672","#2b2860","#1d1b47"], tree:["#1a1840","#121030"], front:["#e7ecfb","#b9c0ea"], fog:"#aab4f5", light:"#ffd58a"},
+    printemps:{sky:["#2a2a63","#8b6fae","#f2b8b0"], orb:["#fff0cf",452,66,17], rid:["#9a86bd","#7873ad","#565e96"], tree:["#3b4a78","#2a3961"], front:["#31466b","#22334f"], fog:"#ffd6cf", light:"#ffe6b0"},
+    ete:      {sky:["#131f4d","#a84f86","#ffb06a"], orb:["#ffe7a8",410,86,24], rid:["#6a4f8f","#4b3f7c","#33305f"], tree:["#1c1f45","#141634"], front:["#141634","#0e1028"], fog:"#ffc79a", light:"#ffe6b0"},
+    automne:  {sky:["#241430","#7d3540","#eb9a4c"], orb:["#ffe0ad",470,62,15], rid:["#a4563f","#7c3d3a","#552a33"], tree:["#3a1d28","#28131d"], front:["#2a1420","#1c0d16"], fog:"#ffc48a", light:"#ffd58a"} }[se];
+  if(wide && se==="hiver"){ PAL.orb[1]=300; PAL.orb[2]=74; }
+  const id="sc"+se+(wide?"w":"");
+  P(`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.sky[0]}"/><stop offset=".58" stop-color="${PAL.sky[1]}"/><stop offset="1" stop-color="${PAL.sky[2]}"/></linearGradient>
+    <radialGradient id="${id}o"><stop offset="0" stop-color="${PAL.orb[0]}" stop-opacity=".55"/><stop offset=".35" stop-color="${PAL.orb[0]}" stop-opacity=".16"/><stop offset="1" stop-color="${PAL.orb[0]}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}l"><stop offset="0" stop-color="${PAL.light}" stop-opacity=".9"/><stop offset="1" stop-color="${PAL.light}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.front[0]}"/><stop offset="1" stop-color="${PAL.front[1]}"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.fog}" stop-opacity="0"/><stop offset="1" stop-color="${PAL.fog}" stop-opacity=".34"/></linearGradient></defs>`);
+  P(`<rect width="600" height="160" fill="url(#${id}s)"/>`);
+  // étoiles (hiver, automne) — fines, quelques-unes scintillent
+  if(se==="hiver"||se==="automne"||se==="ete"){ const n=se==="hiver"?46:22; for(let i=0;i<n;i++){ const x=R(0,600), y=R(wide?52:2,se==="hiver"?92:(wide?80:58)), r=R(.35,1.05); P(`<circle ${i%7===0?'class="tw" ':''}cx="${f(x)}" cy="${f(y)}" r="${r.toFixed(2)}" fill="#fff" fill-opacity="${R(.35,.95).toFixed(2)}"/>`); } }
+  // astre + halo
+  P(`<circle cx="${PAL.orb[1]}" cy="${PAL.orb[2]}" r="${PAL.orb[3]*4.6}" fill="url(#${id}o)"/><circle cx="${PAL.orb[1]}" cy="${PAL.orb[2]}" r="${PAL.orb[3]}" fill="${PAL.orb[0]}"/>`);
+  if(se==="hiver") P(`<circle cx="${PAL.orb[1]+4.5}" cy="${PAL.orb[2]-3}" r="${PAL.orb[3]*0.86}" fill="${PAL.sky[0]}" fill-opacity=".42"/>`); // croissant doux
+  // crêtes en couches
+  const ridge=(base,amp,ph)=>{ const ys=[]; for(let x=0;x<=600;x+=12){ ys.push(base+amp*Math.sin(x*0.011+ph)+amp*0.45*Math.sin(x*0.027+ph*2.3)+amp*0.2*Math.sin(x*0.061+ph*4.1)); } return ys; };
+  const pathOf=ys=>{ let d=`M0,160 L0,${f(ys[0])}`; ys.forEach((y,i)=>{ if(i) d+=` L${i*12},${f(y)}`; }); return d+" L600,160Z"; };
+  const yAt=(ys,x)=>{ const i=Math.max(0,Math.min(ys.length-2,Math.floor(x/12))), t=(x-i*12)/12; return ys[i]*(1-t)+ys[i+1]*t; };
+  const firs=(ys,col,step,hmin,hmax,skip)=>{ let d=""; for(let x=R(0,step);x<600;x+=R(step*0.6,step*1.5)){ if(rnd()<skip) continue; const y=yAt(ys,x)+1.5, h=R(hmin,hmax), w=h*0.3; d+=`M${f(x-w)},${f(y)} L${f(x)},${f(y-h)} L${f(x+w)},${f(y)}Z M${f(x-w*0.78)},${f(y-h*0.36)} L${f(x)},${f(y-h*1.08)} L${f(x+w*0.78)},${f(y-h*0.36)}Z `; } return `<path d="${d}" fill="${col}"/>`; };
+  const crowns=(ys,cols,step,rmin,rmax)=>{ let s=""; for(let x=R(0,step);x<600;x+=R(step*0.7,step*1.6)){ const y=yAt(ys,x), r=R(rmin,rmax), c=cols[Math.floor(rnd()*cols.length)]; s+=`<rect x="${f(x-0.7)}" y="${f(y-r*1.1)}" width="1.4" height="${f(r*1.2)}" fill="${PAL.tree[1]}"/><circle cx="${f(x)}" cy="${f(y-r*1.55)}" r="${f(r)}" fill="${c}" fill-opacity=".92"/><circle cx="${f(x-r*0.55)}" cy="${f(y-r*1.15)}" r="${f(r*0.7)}" fill="${c}" fill-opacity=".8"/><circle cx="${f(x+r*0.6)}" cy="${f(y-r*1.2)}" r="${f(r*0.66)}" fill="${c}" fill-opacity=".8"/>`; } return s; };
+  const r1=ridge(92,13,0.6), r2=ridge(108,10,2.1), r3=ridge(122,8,4.0), r4=ridge(140,6,5.2);
+  if(se==="ete"){ // mer au crépuscule : îles au loin, reflet du soleil, voilier, palmes en silhouette
+    P(`<path d="${pathOf(ridge(100,7,1.2)).replace(' L600,160Z',' L600,104 L0,104Z').replace('M0,160','M0,104')}" fill="${PAL.rid[0]}" fill-opacity=".8"/>`);
+    P(`<rect x="0" y="104" width="600" height="56" fill="${PAL.rid[2]}"/><rect x="0" y="104" width="600" height="56" fill="url(#${id}g)"/>`);
+    for(let i=0;i<11;i++){ const y=106+i*4.6, w=(34-i*2.4)*(i%2?0.8:1.15); P(`<rect x="${f(PAL.orb[1]-w/2+R(-3,3))}" y="${f(y)}" width="${f(w)}" height="1.3" rx=".6" fill="${PAL.orb[0]}" fill-opacity="${(0.75-i*0.055).toFixed(2)}"/>`); }
+    P(`<path d="M300,104 l-9,0 3,4 h12 l4,-4z M303,103 V84 l10,17z M301.6,103 V88 l-7.5,13z" fill="${PAL.tree[1]}"/>`);
+    P(`<path d="${pathOf(ridge(150,5,3.3))}" fill="url(#${id}f)"/>`);
+    [[520,1],[556,-1]].forEach(t=>{ const x=t[0], b=152, top=b-70; P(`<path d="M${x},${b} Q${x+6*t[1]},${b-36} ${x+12*t[1]},${top}" stroke="${PAL.tree[1]}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`); [[-30,6],[-22,-10],[-6,-18],[14,-14],[28,2],[20,14],[-18,16]].forEach(l=>P(`<path d="M${x+12*t[1]},${top} Q${x+12*t[1]+l[0]*0.5},${top+l[1]-9} ${x+12*t[1]+l[0]},${top+l[1]+8}" stroke="${PAL.tree[1]}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`)); });
   } else {
-    P(`<circle cx="522" cy="36" r="16" fill="#ffcf7a" opacity=".9"/>`);
-    P(`<path d="M0,126 Q130,98 270,122 T600,110 V160 H0Z" fill="#c98a3c" opacity=".55"/><path d="M0,142 Q170,116 330,138 T600,128 V160 H0Z" fill="#9a5f2a"/>`);
-    house(410,100,40,30,"#5b3a2e","#3b2520","#ffcf7a"); P(`<rect x="438" y="72" width="6" height="14" fill="#3b2520"/><path d="M441,68 q6,-8 0,-14 q-6,-8 2,-14" stroke="#fff" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>`);
-    [[92,110,["#e8732c","#d9542b","#f0a23a"]],[176,102,["#f0a23a","#e8732c","#c9462a"]],[326,114,["#d9542b","#f0a23a","#e8732c"]]].forEach(t=>{ P(`<rect x="${t[0]-2.5}" y="${t[1]}" width="5" height="${144-t[1]}" fill="#5b3a2e"/>`); [[0,-10,16],[-13,-2,11],[13,-2,11],[0,-24,10]].forEach((c,j)=>P(`<circle cx="${t[0]+c[0]}" cy="${t[1]+c[1]}" r="${c[2]}" fill="${t[2][j%3]}"/>`)); });
-    [[236,140,9],[256,142,6.5],[506,140,8]].forEach(k=>P(`<ellipse cx="${k[0]}" cy="${k[1]}" rx="${k[2]}" ry="${k[2]*0.74}" fill="#f08a24"/><path d="M${k[0]},${k[1]-k[2]*0.74} v-4" stroke="#3f6b2f" stroke-width="2" stroke-linecap="round"/><path d="M${k[0]},${k[1]-k[2]*0.7} v${k[2]*1.4}" stroke="#c96a12" stroke-width="1" opacity=".6"/>`));
-    [[48,138],[540,142]].forEach(m=>P(`<rect x="${m[0]-2}" y="${m[1]-2}" width="4" height="8" rx="1.5" fill="#f4e6cf"/><path d="M${m[0]-8},${m[1]-1} q8,-12 16,0z" fill="#d9542b"/><circle cx="${m[0]-3}" cy="${m[1]-5}" r="1.1" fill="#fff"/><circle cx="${m[0]+3}" cy="${m[1]-4}" r="1" fill="#fff"/>`));
-    [[140,40,"#e8732c"],[300,60,"#f0a23a"],[370,34,"#d9542b"],[470,70,"#e8732c"]].forEach(l=>P(`<path d="M${l[0]},${l[1]} q6,-7 11,0 q-5,6 -11,0z" fill="${l[2]}" opacity=".85"/>`));
+    P(`<path d="${pathOf(r1)}" fill="${PAL.rid[0]}"/>`);
+    P(`<path d="${pathOf(r2)}" fill="${PAL.rid[1]}"/>`); P(se==="printemps"?crowns(r2,["#f6b9cf","#e9a3c3","#ffd0dc"],30,4,6.5):firs(r2,PAL.tree[0],15,7,15,.25));
+    P(`<rect x="0" y="84" width="600" height="56" fill="url(#${id}g)"/>`); // brume entre les plans
+    P(`<path d="${pathOf(r3)}" fill="${PAL.rid[2]}"/>`);
+    // hameau : quelques fenêtres chaudes posées sur la crête du milieu
+    [[338,0],[352,2],[361,-1],[376,1],[392,0],[405,2]].forEach((h,i)=>{ const x=h[0], y=yAt(r3,x)-6+h[1]; P(`<circle cx="${x+1}" cy="${f(y+1.2)}" r="7" fill="url(#${id}l)" fill-opacity=".5"/><path d="M${x-3.4},${f(y+4.6)} v-6.4 l4.4,-3.6 4.4,3.6 v6.4z" fill="${PAL.tree[1]}"/><rect ${i%3===0?'class="tw" ':''}x="${x}" y="${f(y)}" width="2" height="2.4" fill="${PAL.light}"/>`); });
+    P(se==="printemps"?crowns(r3,["#ffc2d6","#f7a8c8","#ffe0e8"],44,6,10):(se==="automne"?crowns(r3,["#e0762f","#c9502c","#f0a23a","#a8402a"],26,5,9):firs(r3,PAL.tree[1],11,12,24,.18)));
+    P(`<path d="${pathOf(r4)}" fill="url(#${id}f)"/>`);
+    if(se==="automne"){ [[150,48],[236,30],[318,58],[420,40],[504,74],[560,26]].forEach((l,i)=>P(`<path d="M${l[0]},${l[1]} q4,-5 8,0 q-4,4 -8,0z" fill="${["#f0a23a","#e0762f","#c9502c"][i%3]}" fill-opacity=".8" transform="rotate(${i*37} ${l[0]+4} ${l[1]})"/>`)); }
+    if(se==="printemps"){ P(`<path d="M250,40 q4,-4 8,0 q4,-4 8,0 M292,26 q3,-3 6,0 q3,-3 6,0 M214,54 q3,-3 6,0 q3,-3 6,0" stroke="#fff" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>`); }
+    if(se==="hiver"){ // grand sapin au premier plan, à droite ; à Noël : guirlande de points lumineux et étoile fine
+      const X=506, B=yAt(r4,506)+3, Hh=wide?58:78; let d=""; for(let k=0;k<5;k++){ const t=k/5, y0=B-Hh+Hh*t*0.98, w=7+t*25, hh=Hh*0.3; d+=`M${f(X-w)},${f(y0+hh)} L${X},${f(y0)} L${f(X+w)},${f(y0+hh)} Q${X},${f(y0+hh-3)} ${f(X-w)},${f(y0+hh)}Z `; }
+      P(`<rect x="${X-1.8}" y="${f(B-4)}" width="3.6" height="8" fill="#0d0b22"/><path d="${d}" fill="#15153a"/><path d="${d}" fill="#3f4a8a" fill-opacity=".18"/>`);
+      if(xm){ for(let k=0;k<5;k++){ const t=k/5, y0=B-Hh+Hh*t*0.98+Hh*0.3-3.5, w=7+t*25; for(let j=0;j<=k+2;j++){ const u=(j+0.5)/(k+3), x=X-w*0.82+u*w*1.64, y=y0-Math.sin(u*Math.PI)*-3.2; P(`<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="url(#${id}l)" fill-opacity=".55"/><circle ${((k+j)%3===0)?'class="tw" ':''}cx="${f(x)}" cy="${f(y)}" r=".95" fill="${["#ffd58a","#fff3d6","#ffb38a"][(k+j)%3]}"/>`); } }
+        P(`<circle cx="${X}" cy="${f(B-Hh-2)}" r="9" fill="url(#${id}l)" fill-opacity=".7"/><path d="M${X},${f(B-Hh-8)} l1.3,4.6 4.6,1.3 -4.6,1.3 -1.3,4.6 -1.3,-4.6 -4.6,-1.3 4.6,-1.3z" fill="#ffe7a8"/>`); }
+      // chalet discret + lanterne
+      const cx=432, cy=yAt(r4,432)+1; P(`<circle cx="${cx+7}" cy="${f(cy-5)}" r="15" fill="url(#${id}l)" fill-opacity=".45"/><path d="M${cx-3},${f(cy)} v-9 l10,-8 10,8 v9z" fill="#141233"/><path d="M${cx-5},${f(cy-8.4)} l12,-9.6 12,9.6" stroke="#e7ecfb" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect class="tw" x="${cx+4.4}" y="${f(cy-7)}" width="5.2" height="4.6" rx=".6" fill="${PAL.light}"/>`);
+      for(let i=0;i<9;i++){ const x=R(300,590); if(Math.abs(x-506)<34||Math.abs(x-438)<18) continue; const y=yAt(r4,x)+2, h=R(13,24), w=h*0.3; P(`<path d="M${f(x-w)},${f(y)} L${f(x)},${f(y-h)} L${f(x+w)},${f(y)}Z M${f(x-w*0.8)},${f(y-h*0.4)} L${f(x)},${f(y-h*1.1)} L${f(x+w*0.8)},${f(y-h*0.4)}Z" fill="#191740"/>`); } }
   }
-  return `<svg class="scene" viewBox="0 0 600 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o.join("")}</svg>`; }
+  return `<svg class="scene" viewBox="${wide?"0 50 600 110":"0 0 600 160"}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${o.join("")}</svg>`; }
 function sceneMount(){ try{ const a=document.getElementById("lgScene"); if(a) a.innerHTML=sceneSvg(); }catch(e){} }
-try{ seasonFx(); xmasFx(); sceneMount(); }catch(_){}
+try{ seasonFx(); garlandFx(); sceneMount(); }catch(_){}
 /* ===== ICÔNES (trait fin, sobres) — utilisées par le menu et le hub ===== */
 const ICO={
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -4404,7 +4447,7 @@ function renderHome(){ const box=$("homeBox"); if(!box) return; const esc=escape
       <div><div class="gm-t">Série d'EOD complets</div><div class="gm-big">${streak} <span style="font-size:15px;color:var(--muted)">jour${streak>1?"s":""} d'affilée</span></div><div class="gm-dots">${Array.from({length:10},(_,i)=>`<b class="${i<Math.min(streak,10)?'on':''}"></b>`).join("")}</div><div class="gm-s">${streak>=10?"Série au top : toute l'équipe remplit.":(streak?"Encore "+(10-Math.min(streak,10))+" pour compléter la série.":"La série repart dès que tout le monde remplit.")}</div></div>
       <div style="cursor:pointer" onclick="show('analytics')"><div class="gm-t">Objectif du mois</div>${obj?`<div class="gm-big">${objPct}<span style="font-size:15px"> %</span></div><div class="gm-bar"><span style="width:${Math.max(2,objPct)}%"></span></div><div class="gm-s">${eur(caEnc)} encaissés sur ${eur(obj)} · ${palier}</div>`:`<div class="gm-big" style="font-size:20px">${eur(caEnc)}</div><div class="gm-s">encaissés ce mois-ci. Fixe un objectif dans Analytics pour voir ta jauge.</div>`}</div>
     </div>`;
-  box.innerHTML=`<div class="hero hero-${seasonNow()}">${sceneSvg()}<div class="hero-t"><div class="hero-h">Bonjour Léa</div><div class="hero-d">${esc(hello)}</div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${isXmas()?"Noël":SEASON_LBL[seasonNow()]}</span></div></div>
+  box.innerHTML=`<div class="hero hero-${seasonNow()}">${sceneSvg(true)}<div class="hero-t"><div class="hero-h">Bonjour Léa</div><div class="hero-d">${esc(hello)}</div><span class="season-chip">${seasonNow()==="hiver"?"❄ ":""}${isXmas()?"Noël":SEASON_LBL[seasonNow()]}</span></div></div>
     ${gm}
     ${eodBlock}
     ${warns.length?`<div class="card" style="${todo?'border:1.5px solid rgba(255,90,77,.7);background:linear-gradient(135deg,rgba(255,90,77,.12),rgba(255,90,77,.03))':''}"><div class="hw-t" style="color:${todo?'#ff9a90':'var(--muted)'}">Warnings clients remontés par les coachs${todo?" — "+todo+" à traiter":""}</div>
