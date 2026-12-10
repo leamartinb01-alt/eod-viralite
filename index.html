@@ -661,6 +661,12 @@
   .pwm{position:fixed; inset:0; z-index:200; background:rgba(5,6,10,.72); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:18px}
   .pwm-c{width:100%; max-width:380px; margin:0}
   @media(max-width:760px){ #pwBtn{padding:7px 9px!important; font-size:11.5px!important} }
+
+  /* ===== Résumé du call dans « Détail des séances » ===== */
+  details.cgsum>summary{list-style:none; cursor:pointer} details.cgsum>summary::-webkit-details-marker{display:none}
+  .cgsum-l{color:#ffb27a; font-weight:700} details.cgsum>summary .cgsum-l::after{content:" ▸"} details.cgsum[open]>summary .cgsum-l::after{content:" ▾"}
+  .cgsum-b{margin:2px 0 10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.03); font-size:13.5px; line-height:1.5}
+  .cgsum-h{font-weight:800; margin:8px 0 3px} .cgsum-h:first-child{margin-top:0} .cgsum-li{padding-left:14px; position:relative} .cgsum-li::before{content:"•"; position:absolute; left:2px; color:var(--muted)}
 </style>
 </head>
 <body>
@@ -689,7 +695,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 09/12/2026 z -->
+<!-- build 10/12/2026 c -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -740,6 +746,16 @@
   <button class="btn" style="margin-top:14px" onclick="doChangePw()">Enregistrer</button>
   <button class="btn ghost" style="margin-top:8px" onclick="closeChangePw()">Annuler</button>
   <div id="cpMsg" class="msg"></div>
+</div></div>
+
+<div id="sumModal" class="pwm hide" onclick="if(event.target===this) closeCoachSummary()"><div class="card pwm-c" style="max-width:620px">
+  <h2 style="margin:0 0 2px">Résumé du call</h2>
+  <p class="sub2" id="sumWho" style="margin:0 0 6px"></p>
+  <p class="sub2" style="margin:0 0 10px;font-size:12.5px">1. Ouvre le call dans Fathom · 2. Clique <b>« Copy summary »</b> · 3. Colle le texte ici. Le lien seul ne suffit pas.</p>
+  <textarea id="sumTxt" rows="12" placeholder="Dans Fathom : bouton « Copy summary », puis colle ici. Il sera raccourci tout seul à l'enregistrement (objectif, points clés, prochaines étapes) ; le texte complet reste consultable."></textarea>
+  <button class="btn" style="margin-top:12px" onclick="saveCoachSummary()">Enregistrer le résumé</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="closeCoachSummary()">Annuler</button>
+  <div id="sumMsg" class="msg"></div>
 </div></div>
 
 <!-- APP -->
@@ -2491,7 +2507,28 @@ function calMove(btn,id,ym,delta){
 }
 function coachLogHtml(c, withDel){ const id=c.id, log=(c.coaching&&c.coaching.log)||[]; if(!log.length) return '<div class="sub2" style="margin:8px 0 0">Aucune séance pointée pour l\'instant.</div>';
   const ord=log.map((e,i)=>({e,i})).sort((a,b)=>String((entryDay(b.e))).localeCompare(String((entryDay(a.e)))));
-  return '<div class="cglog">'+ord.map(o=>{ const e=o.e; const dd=e.date?dayLabel(e.date):(e.week?cgWeekLabel(e.week):""); const del=withDel?`<button type="button" class="xrow" onclick="delCoachWeek('${id}',${o.i})">✕</button>`:""; const fl=e.fathom?` · <a href="${escapeHtml(e.fathom)}" target="_blank" rel="noopener">🎬 Fathom</a>`:""; return `<div class="cglog-row"><span><span class="cgw">${escapeHtml(dd)}</span>${e.coach?" · "+escapeHtml(e.coach):""}${e.note?" · "+escapeHtml(e.note):""}${fl}</span><span style="display:flex;align-items:center;gap:8px">${e.motive?`<span class="cgmot">${escapeHtml(e.motive)}</span>`:""}${del}</span></div>`; }).join("")+'</div>'; }
+  return '<div class="cglog">'+ord.map(o=>{ const e=o.e; const dd=e.date?dayLabel(e.date):(e.week?cgWeekLabel(e.week):""); const del=withDel?`<button type="button" class="xrow" onclick="delCoachWeek('${id}',${o.i})">✕</button>`:"";
+    const head=`<span class="cgw">${escapeHtml(dd)}</span>${e.coach?" · "+escapeHtml(e.coach):""}${e.note?" · "+escapeHtml(e.note):""}`; const right=`<span style="display:flex;align-items:center;gap:8px">${e.motive?`<span class="cgmot">${escapeHtml(e.motive)}</span>`:""}${del}</span>`;
+    if(e.summary){ return `<details class="cgsum"><summary class="cglog-row"><span>${head} · <b class="cgsum-l">Résumé du call</b></span>${right}</summary><div class="cgsum-b"><div class="cgsum-short">${sumFmt(e.summary)}</div>${e.summary_full?`<div class="cgsum-full hide">${sumFmt(e.summary_full)}</div><div style="margin-top:8px"><a href="#" onclick="sumToggleFull(this);return false" style="color:#ffb27a;font-size:12.5px;font-weight:700">Voir le résumé complet</a></div>`:""}${withDel?`<div style="margin-top:8px"><a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:var(--muted);font-size:12px">Modifier le résumé</a></div>`:""}</div></details>`; }
+    const fl=e.fathom?` · <a href="${escapeHtml(e.fathom)}" target="_blank" rel="noopener">Fathom</a>`:""; const add=withDel?` · <a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:#ffb27a">+ résumé du call</a>`:"";
+    return `<div class="cglog-row"><span>${head}${fl}${add}</span>${right}</div>`; }).join("")+'</div>'; }
+// Résumé d'un call de coaching : le coach colle le résumé Fathom, l'app le nettoie et le raccourcit (sans IA : on retire liens, minutages, lignes vides, et on coupe au-delà de 3 000 caractères).
+function sumClean(t){ let x=String(t||"").replace(/\r/g,""); x=x.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[▶►]?\s*@?\s*\(?\b\d{1,2}:\d{2}(:\d{2})?\)?/g,"").replace(/^\s*(view|watch|voir)\b.*(recording|enregistrement).*$/gim,"");
+  x=x.split("\n").map(l=>l.replace(/\s+$/,"").replace(/[ \t]{2,}/g," ")).filter((l,i,a)=>l.trim()||(a[i-1]&&a[i-1].trim())).join("\n").trim(); if(x.length>3000) x=x.slice(0,3000).replace(/\s+\S*$/,"")+" …"; return x; }
+// Version courte d'un résumé : on garde l'objectif du call, les points clés et les prochaines étapes (5 lignes max par bloc, lignes coupées à 170 caractères). Pas d'IA : c'est un tri des blocs du résumé Fathom.
+function sumShort(t){ const cut=(l,n)=>l.length>n?l.slice(0,n).replace(/\s+\S*$/,"")+"…":l; const lines=String(t||"").split("\n").map(l=>l.trim()).filter(Boolean); if(!lines.length) return "";
+  const isH=l=>/^#{1,4}\s+\S/.test(l) || (/^\*\*[^*]{2,50}\*\*:?$/.test(l)) || (!/^[-•*]/.test(l) && l.length<=42 && !/[.;,!?]$/.test(l) && l.split(/\s+/).length<=6 && /^[A-ZÀ-Ý0-9]/.test(l));
+  const secs=[]; let cur={h:"",items:[]}; lines.forEach(l=>{ if(isH(l)){ if(cur.h||cur.items.length) secs.push(cur); cur={h:l.replace(/^#{1,4}\s+/,"").replace(/^\*\*|\*\*:?$/g,"").replace(/:$/,"").trim(),items:[]}; } else cur.items.push(l.replace(/^[-•*]\s+/,"")); }); if(cur.h||cur.items.length) secs.push(cur);
+  const want=/(purpose|objectif|but du|takeaway|points? cl|à retenir|a retenir|key|next step|prochaine|étapes|etapes|action|décision|decision|to.?do|suite)/i;
+  let pick=secs.filter(x=>x.h&&want.test(x.h)&&x.items.length); if(!pick.length){ const flat=[]; secs.forEach(x=>x.items.forEach(i=>flat.push(i))); return flat.slice(0,6).map(i=>"- "+cut(i,170)).join("\n"); }
+  let out=pick.map(x=>"## "+x.h+"\n"+x.items.slice(0,5).map(i=>"- "+cut(i,170)).join("\n")).join("\n\n"); if(out.length>1400) out=out.slice(0,1400).replace(/\s+\S*$/,"")+" …"; return out; }
+function sumToggleFull(a){ const b=a.closest(".cgsum-b"); if(!b) return; const s1=b.querySelector(".cgsum-short"), s2=b.querySelector(".cgsum-full"); const on=s2.classList.contains("hide"); s2.classList.toggle("hide",!on); s1.classList.toggle("hide",on); a.textContent=on?"Revenir à la version courte":"Voir le résumé complet"; }
+function sumFmt(t){ return escapeHtml(String(t||"")).split("\n").map(l=>{ const m=l.match(/^\s*#{1,4}\s*(.+)$/); if(m) return `<div class="cgsum-h">${m[1]}</div>`; if(/^\s*[-•*]\s+/.test(l)) return `<div class="cgsum-li">${l.replace(/^\s*[-•*]\s+/,"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</div>`; if(!l.trim()) return '<div style="height:6px"></div>'; return `<div>${l.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</div>`; }).join(""); }
+function editCoachSummary(id,idx){ const c=CLIENTS.find(x=>x.id===id); if(!c||!c.coaching||!c.coaching.log||!c.coaching.log[idx]) return; const e=c.coaching.log[idx]; const m=$("sumModal"); if(!m) return; m.dataset.id=id; m.dataset.idx=idx; $("sumTxt").value=e.summary_full||e.summary||""; $("sumWho").textContent=((c.nom||"")+" "+(c.prenom||"")).trim()+" — "+(e.date?dayLabel(e.date):"")+(e.coach?" · "+e.coach:""); $("sumMsg").style.display="none"; m.classList.remove("hide"); setTimeout(()=>{ try{ $("sumTxt").focus(); }catch(_){} },50); }
+function closeCoachSummary(){ const m=$("sumModal"); if(m) m.classList.add("hide"); }
+async function saveCoachSummary(){ const m=$("sumModal"); const id=m.dataset.id, idx=Number(m.dataset.idx); const c=CLIENTS.find(x=>x.id===id); if(!c||!c.coaching) return; if(!fbReady()) return; initFirebase();
+  const log=(c.coaching.log||[]).slice(); if(!log[idx]) return; const txt=sumClean($("sumTxt").value); const e=Object.assign({},log[idx]); if(txt){ const sh=sumShort(txt); e.summary=sh||txt; if(sh && sh!==txt) e.summary_full=txt.slice(0,2500); else delete e.summary_full; } else { delete e.summary; delete e.summary_full; } log[idx]=e; const co={...c.coaching, log, updated:todayStr()};
+  try{ await db.collection("clients").doc(id).update({coaching:co}); c.coaching=co; closeCoachSummary(); CG_OPEN.add(id); renderCoachingTab(); }catch(err){ const x=$("sumMsg"); x.className="msg err"; x.style.display="block"; x.textContent="Erreur : "+err.message; } }
 async function loadCoaching(){
   const box=$("coachingList"); if(!box) return;
   if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; }
@@ -2543,7 +2580,10 @@ function coachCardHtml(c){ const coachOpts=SETTINGS.coachs||[];
           <div><label>Motivation</label><select class="cgMot"><option>🔥 Motivé·e</option><option>😐 Moyen</option><option>😮‍💨 Peu motivé·e</option><option>🤷 RAS / je ne sais pas</option></select></div>
           <div><label>Note (optionnel)</label><input type="text" class="cgNote" placeholder="Ex : à relancer…"></div>
         </div>
-        <label>🎬 Lien Fathom du call (optionnel) — le client pourra revisionner</label><input type="url" class="cgFathom" placeholder="https://fathom.video/…">
+        <label>Lien Fathom du call (optionnel)</label><input type="url" class="cgFathom" placeholder="https://fathom.video/…">
+        <label style="margin-top:12px;color:#ffb27a;font-weight:800">Résumé du call — à copier-coller depuis Fathom</label>
+        <div class="sub2" style="margin:2px 0 6px;font-size:12.5px;line-height:1.5">1. Ouvre le call dans Fathom · 2. Clique <b>« Copy summary »</b> · 3. Colle le texte ci-dessous.<br><b>Le lien Fathom seul ne suffit pas</b> : sans le texte collé, il n'y aura pas de résumé. Colle-le en entier, il est raccourci tout seul quand tu pointes.</div>
+        <textarea class="cgSum" rows="4" placeholder="Colle ici le résumé copié depuis Fathom (Copy summary)…"></textarea>
         <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="addCoachWeek(this,'${c.id}')">+ Pointer le coaching du jour</button>
         ${unlim?'':`<div class="cwk-in"><label>Total prévu de séances</label><input type="number" inputmode="numeric" class="cgTot" min="0" value="${tot}" onchange="saveCoachTotal('${c.id}',this.value)"></div>`}
       </div>
@@ -2905,10 +2945,11 @@ async function addCoachWeek(btn,id){
   const motive=card.querySelector(".cgMot").value;
   const note=card.querySelector(".cgNote").value.trim();
   const fathom=(card.querySelector(".cgFathom")&&card.querySelector(".cgFathom").value.trim())||"";
+  const summary=sumClean((card.querySelector(".cgSum")&&card.querySelector(".cgSum").value)||"");
   const totEl=card.querySelector(".cgTot"); // ⚠️ absent en V2 (illimité) → on reprend le total calculé sans planter
   const total=totEl?Math.max(0,Number(totEl.value)||coachTotal(c)):coachTotal(c);
   const prev=c.coaching||{}; const log=Array.isArray(prev.log)?prev.log.slice(-200):[];
-  log.push({date, coach, motive, note, fathom});
+  const entry={date, coach, motive, note, fathom}; if(summary){ const sh=sumShort(summary); entry.summary=sh||summary; if(sh && sh!==summary) entry.summary_full=summary.slice(0,2500); } log.push(entry);
   const co={total, done:log.reduce((s,e)=>s+(Number(e.n)||1),0), note:prev.note||"", log, updated:todayStr()};
   try{ await db.collection("clients").doc(id).update({coaching:co}); c.coaching=co; renderCoachingTab(); }catch(e){ alert("Erreur : "+e.message); }
 }
