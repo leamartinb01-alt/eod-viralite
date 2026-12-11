@@ -695,7 +695,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 10/12/2026 c -->
+<!-- build 11/12/2026 a -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -2509,19 +2509,31 @@ function coachLogHtml(c, withDel){ const id=c.id, log=(c.coaching&&c.coaching.lo
   const ord=log.map((e,i)=>({e,i})).sort((a,b)=>String((entryDay(b.e))).localeCompare(String((entryDay(a.e)))));
   return '<div class="cglog">'+ord.map(o=>{ const e=o.e; const dd=e.date?dayLabel(e.date):(e.week?cgWeekLabel(e.week):""); const del=withDel?`<button type="button" class="xrow" onclick="delCoachWeek('${id}',${o.i})">✕</button>`:"";
     const head=`<span class="cgw">${escapeHtml(dd)}</span>${e.coach?" · "+escapeHtml(e.coach):""}${e.note?" · "+escapeHtml(e.note):""}`; const right=`<span style="display:flex;align-items:center;gap:8px">${e.motive?`<span class="cgmot">${escapeHtml(e.motive)}</span>`:""}${del}</span>`;
-    if(e.summary){ return `<details class="cgsum"><summary class="cglog-row"><span>${head} · <b class="cgsum-l">Résumé du call</b></span>${right}</summary><div class="cgsum-b"><div class="cgsum-short">${sumFmt(e.summary)}</div>${e.summary_full?`<div class="cgsum-full hide">${sumFmt(e.summary_full)}</div><div style="margin-top:8px"><a href="#" onclick="sumToggleFull(this);return false" style="color:#ffb27a;font-size:12.5px;font-weight:700">Voir le résumé complet</a></div>`:""}${withDel?`<div style="margin-top:8px"><a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:var(--muted);font-size:12px">Modifier le résumé</a></div>`:""}</div></details>`; }
-    const fl=e.fathom?` · <a href="${escapeHtml(e.fathom)}" target="_blank" rel="noopener">Fathom</a>`:""; const add=withDel?` · <a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:#ffb27a">+ résumé du call</a>`:"";
+    if(e.summary){ return `<details class="cgsum"><summary class="cglog-row"><span>${head} · <b class="cgsum-l">Résumé du call</b></span>${right}</summary><div class="cgsum-b"><div class="cgsum-short">${sumFmt((e.summary_full&&sumShort(e.summary_full))||e.summary)}</div>${e.summary_full?`<div class="cgsum-full hide">${sumFmt(e.summary_full)}</div><div style="margin-top:8px"><a href="#" onclick="sumToggleFull(this);return false" style="color:#ffb27a;font-size:12.5px;font-weight:700">Voir le résumé complet</a></div>`:""}${withDel?`<div style="margin-top:8px"><a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:var(--muted);font-size:12px">Modifier le résumé</a></div>`:""}</div></details>`; }
+    const fu=fathomUrl(e.fathom); const fl=fu?` · <a href="${escapeHtml(fu)}" target="_blank" rel="noopener">Fathom</a>`:""; const add=withDel?` · <a href="#" onclick="editCoachSummary('${id}',${o.i});return false" style="color:#ffb27a">+ résumé du call</a>`:"";
     return `<div class="cglog-row"><span>${head}${fl}${add}</span>${right}</div>`; }).join("")+'</div>'; }
 // Résumé d'un call de coaching : le coach colle le résumé Fathom, l'app le nettoie et le raccourcit (sans IA : on retire liens, minutages, lignes vides, et on coupe au-delà de 3 000 caractères).
 function sumClean(t){ let x=String(t||"").replace(/\r/g,""); x=x.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[▶►]?\s*@?\s*\(?\b\d{1,2}:\d{2}(:\d{2})?\)?/g,"").replace(/^\s*(view|watch|voir)\b.*(recording|enregistrement).*$/gim,"");
   x=x.split("\n").map(l=>l.replace(/\s+$/,"").replace(/[ \t]{2,}/g," ")).filter((l,i,a)=>l.trim()||(a[i-1]&&a[i-1].trim())).join("\n").trim(); if(x.length>3000) x=x.slice(0,3000).replace(/\s+\S*$/,"")+" …"; return x; }
-// Version courte d'un résumé : on garde l'objectif du call, les points clés et les prochaines étapes (5 lignes max par bloc, lignes coupées à 170 caractères). Pas d'IA : c'est un tri des blocs du résumé Fathom.
-function sumShort(t){ const cut=(l,n)=>l.length>n?l.slice(0,n).replace(/\s+\S*$/,"")+"…":l; const lines=String(t||"").split("\n").map(l=>l.trim()).filter(Boolean); if(!lines.length) return "";
-  const isH=l=>/^#{1,4}\s+\S/.test(l) || (/^\*\*[^*]{2,50}\*\*:?$/.test(l)) || (!/^[-•*]/.test(l) && l.length<=42 && !/[.;,!?]$/.test(l) && l.split(/\s+/).length<=6 && /^[A-ZÀ-Ý0-9]/.test(l));
-  const secs=[]; let cur={h:"",items:[]}; lines.forEach(l=>{ if(isH(l)){ if(cur.h||cur.items.length) secs.push(cur); cur={h:l.replace(/^#{1,4}\s+/,"").replace(/^\*\*|\*\*:?$/g,"").replace(/:$/,"").trim(),items:[]}; } else cur.items.push(l.replace(/^[-•*]\s+/,"")); }); if(cur.h||cur.items.length) secs.push(cur);
-  const want=/(purpose|objectif|but du|takeaway|points? cl|à retenir|a retenir|key|next step|prochaine|étapes|etapes|action|décision|decision|to.?do|suite)/i;
-  let pick=secs.filter(x=>x.h&&want.test(x.h)&&x.items.length); if(!pick.length){ const flat=[]; secs.forEach(x=>x.items.forEach(i=>flat.push(i))); return flat.slice(0,6).map(i=>"- "+cut(i,170)).join("\n"); }
-  let out=pick.map(x=>"## "+x.h+"\n"+x.items.slice(0,5).map(i=>"- "+cut(i,170)).join("\n")).join("\n\n"); if(out.length>1400) out=out.slice(0,1400).replace(/\s+\S*$/,"")+" …"; return out; }
+// Version courte d'un résumé Fathom : on garde 3 blocs — l'objet du call, les points clés, les prochaines étapes — et on retire le bloc « Sujets » (le détail).
+// Pas d'IA : c'est un tri des blocs. Marche avec le résumé collé en texte simple comme en markdown, en français ou en anglais.
+function sumShort(t){ const lines=String(t||"").split("\n").map(l=>l.trim()).filter(Boolean); if(!lines.length) return "";
+  const cut=(l,n)=>{ if(l.length<=n) return l; const c=l.slice(0,n); const p=Math.max(c.lastIndexOf(". "),c.lastIndexOf(" ; ")); return (p>n*0.5?c.slice(0,p+1):c.replace(/\s+\S*$/,"")+"…"); };
+  const norm=l=>noAcc(l.replace(/^#{1,4}\s+/,"").replace(/^\*\*|\*\*:?$/g,"").replace(/:$/,"").trim()).toLowerCase();
+  const KIND=[["purpose",/^(meeting purpose|purpose|objet( de la reunion| du call| de l'appel)?|objectif( de la reunion| du call| de l'appel)?|but( de la reunion| du call)?)$/],
+              ["key",/^(key takeaways?|takeaways?|points? cles?|a retenir|points? importants?|points? essentiels?|resume)$/],
+              ["next",/^(next steps?|prochaines? etapes?|action items?|actions?( a mener)?|a faire|to.?do|suite( a donner)?)$/],
+              ["topics",/^(topics?|sujets?( abordes)?|discussion|details?|notes?)$/]];
+  const kindOf=l=>{ const n=norm(l); if(n.length>45) return ""; const k=KIND.find(x=>x[1].test(n)); return k?k[0]:""; };
+  const isSub=l=>/^#{1,4}\s+\S/.test(l) || /^\*\*[^*]{2,60}\*\*:?$/.test(l);
+  const TITLE={purpose:"Objet du call",key:"Points clés",next:"Prochaines étapes"}; const got={purpose:[],key:[],next:[]}; let mode="";
+  lines.forEach(l=>{ const k=kindOf(l); if(k){ mode=k; return; } if(isSub(l)){ if(mode!=="topics") mode=mode||""; return; } if(got[mode]) got[mode].push(l.replace(/^[-•*]\s+/,"")); });
+  const order=["purpose","key","next"].filter(k=>got[k].length);
+  if(!order.length){ return lines.filter(l=>!isSub(l)&&!kindOf(l)).slice(0,6).map(l=>"- "+cut(l.replace(/^[-•*]\s+/,""),260)).join("\n"); }
+  let out=order.map(k=>"## "+TITLE[k]+"\n"+got[k].slice(0,k==="purpose"?2:6).map(i=>(k==="purpose"?"":"- ")+cut(i,k==="purpose"?320:280)).join("\n")).join("\n\n");
+  if(out.length>2200) out=out.slice(0,2200).replace(/\s+\S*$/,"")+" …"; return out; }
+// Lien Fathom : on accepte « fathom.video/… » sans https, et on n'affiche pas de lien si ce n'est pas une adresse (sinon le clic part sur une page 404).
+function fathomUrl(v){ v=String(v||"").trim(); if(!v) return ""; if(/^https?:\/\/\S+$/i.test(v)) return v; if(/^[\w-]+(\.[\w-]+)+\/\S*$/.test(v)) return "https://"+v; return ""; }
 function sumToggleFull(a){ const b=a.closest(".cgsum-b"); if(!b) return; const s1=b.querySelector(".cgsum-short"), s2=b.querySelector(".cgsum-full"); const on=s2.classList.contains("hide"); s2.classList.toggle("hide",!on); s1.classList.toggle("hide",on); a.textContent=on?"Revenir à la version courte":"Voir le résumé complet"; }
 function sumFmt(t){ return escapeHtml(String(t||"")).split("\n").map(l=>{ const m=l.match(/^\s*#{1,4}\s*(.+)$/); if(m) return `<div class="cgsum-h">${m[1]}</div>`; if(/^\s*[-•*]\s+/.test(l)) return `<div class="cgsum-li">${l.replace(/^\s*[-•*]\s+/,"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</div>`; if(!l.trim()) return '<div style="height:6px"></div>'; return `<div>${l.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</div>`; }).join(""); }
 function editCoachSummary(id,idx){ const c=CLIENTS.find(x=>x.id===id); if(!c||!c.coaching||!c.coaching.log||!c.coaching.log[idx]) return; const e=c.coaching.log[idx]; const m=$("sumModal"); if(!m) return; m.dataset.id=id; m.dataset.idx=idx; $("sumTxt").value=e.summary_full||e.summary||""; $("sumWho").textContent=((c.nom||"")+" "+(c.prenom||"")).trim()+" — "+(e.date?dayLabel(e.date):"")+(e.coach?" · "+e.coach:""); $("sumMsg").style.display="none"; m.classList.remove("hide"); setTimeout(()=>{ try{ $("sumTxt").focus(); }catch(_){} },50); }
@@ -2580,7 +2592,7 @@ function coachCardHtml(c){ const coachOpts=SETTINGS.coachs||[];
           <div><label>Motivation</label><select class="cgMot"><option>🔥 Motivé·e</option><option>😐 Moyen</option><option>😮‍💨 Peu motivé·e</option><option>🤷 RAS / je ne sais pas</option></select></div>
           <div><label>Note (optionnel)</label><input type="text" class="cgNote" placeholder="Ex : à relancer…"></div>
         </div>
-        <label>Lien Fathom du call (optionnel)</label><input type="url" class="cgFathom" placeholder="https://fathom.video/…">
+        <label>Lien Fathom du call (optionnel)</label><input type="text" inputmode="url" class="cgFathom" placeholder="https://fathom.video/…">
         <label style="margin-top:12px;color:#ffb27a;font-weight:800">Résumé du call — à copier-coller depuis Fathom</label>
         <div class="sub2" style="margin:2px 0 6px;font-size:12.5px;line-height:1.5">1. Ouvre le call dans Fathom · 2. Clique <b>« Copy summary »</b> · 3. Colle le texte ci-dessous.<br><b>Le lien Fathom seul ne suffit pas</b> : sans le texte collé, il n'y aura pas de résumé. Colle-le en entier, il est raccourci tout seul quand tu pointes.</div>
         <textarea class="cgSum" rows="4" placeholder="Colle ici le résumé copié depuis Fathom (Copy summary)…"></textarea>
@@ -2944,8 +2956,8 @@ async function addCoachWeek(btn,id){
   const coach=card.querySelector(".cgCoach").value;
   const motive=card.querySelector(".cgMot").value;
   const note=card.querySelector(".cgNote").value.trim();
-  const fathom=(card.querySelector(".cgFathom")&&card.querySelector(".cgFathom").value.trim())||"";
-  const summary=sumClean((card.querySelector(".cgSum")&&card.querySelector(".cgSum").value)||"");
+  const fathomRaw=(card.querySelector(".cgFathom")&&card.querySelector(".cgFathom").value.trim())||""; const fathom=fathomUrl(fathomRaw);
+  const summary=sumClean(((card.querySelector(".cgSum")&&card.querySelector(".cgSum").value)||"") || ((!fathom && fathomRaw.length>60)?fathomRaw:""));
   const totEl=card.querySelector(".cgTot"); // ⚠️ absent en V2 (illimité) → on reprend le total calculé sans planter
   const total=totEl?Math.max(0,Number(totEl.value)||coachTotal(c)):coachTotal(c);
   const prev=c.coaching||{}; const log=Array.isArray(prev.log)?prev.log.slice(-200):[];
