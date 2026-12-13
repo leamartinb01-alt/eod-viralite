@@ -714,7 +714,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 14/12/2026 c -->
+<!-- build 14/12/2026 d -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -3710,7 +3710,7 @@ function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
   const cx=o.R.a<"2026-12-08"?" (annulations connues depuis le 8 déc. seulement)":""; // avant cette date, iClosed n'envoyait pas encore les annulations à l'appli
   const B=[
    {k:"ads", t:"1 · Ads", rows:[
-     {l:"Budget dépensé", c:"Dépense Meta, relevée automatiquement chaque matin", v:o.budget, f:"eur"},
+     {l:"Budget dépensé", c:"Dépense Meta, relevée automatiquement à 7 h et 19 h (heure de Paris)", v:o.budget, f:"eur"},
      {l:"CPM", c:"Dépense ÷ impressions × 1 000", v:o.impr>0?o.budI/o.impr*1000:null, f:"eur2", d:"down", th:"cpm"},
      {l:"CTR lien", c:"Clics sur le lien ÷ impressions", v:pc(o.clicks,o.impr), f:"pct", d:"up", th:"ctr"},
      {l:"CPC lien", c:"Dépense ÷ clics sur le lien", v:dv(o.budC,o.clicks), f:"eur2", d:"down", th:"cpc"},
@@ -3764,7 +3764,7 @@ async function adsAutoLoad(){ const w=$("adsAutoWrap"); if(!w||!fbReady()) retur
     ["RDV réservés",scFmt(H.rdv,"int"),scFmt(T.rdv,"int"),"iClosed (a)"],["Calls tenus",scFmt(H.tenus,"int"),scFmt(T.tenus,"int"),"iClosed (a)"],["Absents",scFmt(H.noshow,"int"),scFmt(T.noshow,"int"),"iClosed (a)"],["Annulés ou reportés",scFmt(H.cancel,"int"),scFmt(T.cancel,"int"),"iClosed (a)"],["Sans résultat saisi",scFmt(H.sansres,"int"),scFmt(T.sansres,"int"),"iClosed (a)"]];
   w2.innerHTML=`<div class="card" style="margin:0 0 12px"><h2 style="font-size:15px;margin:0 0 4px">Chiffres calculés automatiquement</h2><div class="sub2">Rien à saisir : relis-les, puis coche la case de validation en dessous. Un chiffre te paraît faux ? Écris-le dans ta note.</div>
     <div class="ads-auto"><div class="ads-r ads-h"><span></span><span>Hier</span><span>Aujourd'hui</span><span>Source</span></div>`+rows.map(r=>`<div class="ads-r"><span>${esc(r[0])}</span><span><b>${r[1]}</b></span><span>${r[2]}</span><span class="ads-s">${esc(r[3])}</span></div>`).join("")+`</div>
-    <div class="hint">Meta est relevé automatiquement chaque matin à 7 h : les chiffres d'hier sont complets, ceux d'aujourd'hui arrivent demain matin. iClosed arrive en direct.</div></div>`; }
+    <div class="hint">Meta est relevé automatiquement à 7 h et à 19 h (heure de Paris) : les chiffres d'hier sont définitifs, ceux d'aujourd'hui sont ceux de 19 h. iClosed arrive en direct.</div></div>`; }
 function scSetPeriod(p){ SC.p=p; renderScorecard(); }
 function scToggleEdit(){ SC.edit=!SC.edit; renderScorecard(); }
 function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=escapeHtml, o=scCompute(SC.p), B=scBlocks(o), R=o.R;
@@ -4414,7 +4414,7 @@ function renderMyHome(){ const box=$("homeBox"); if(!box) return; const esc=esca
     const expM=(m,d)=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?m.role==="closer":true); };
     const miss=team.filter(m=>expM(m,yd) && !(EODS||[]).some(x=>x.report_date===yd && eqName(x.member,m.name))).map(m=>m.name);
     T(miss.length===0,miss.length?"EOD manquants — "+dayLabel(yd):"Tous les EOD de "+dayLabel(yd)+" sont remplis",miss.length?esc(miss.join(", ")):"",ACCESS==="hos"?"team":"analytics",miss.length>0); }
-  if(ACCESS==="ads") T(true,"Voir la score card des pubs","Elle se met à jour toute seule chaque matin (Meta + iClosed).","scorecard");
+  if(ACCESS==="ads") T(true,"Voir la score card des pubs","Elle se met à jour toute seule : Meta à 7 h et 19 h, iClosed en direct.","scorecard");
   const done=tasks.filter(x=>x.done).length, score=tasks.length?Math.round(done/tasks.length*100):100, C=2*Math.PI*30, scol=score===100?"#34c759":(score>=50?"#ffcf7a":"#ff7a6b");
   let streak=0; try{ streak=_streakDays(me)||0; }catch(e){}
   // Mes chiffres du mois (depuis mes EOD)
