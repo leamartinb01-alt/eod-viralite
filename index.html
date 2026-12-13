@@ -667,6 +667,24 @@
   .cgsum-l{color:#ffb27a; font-weight:700} details.cgsum>summary .cgsum-l::after{content:" ▸"} details.cgsum[open]>summary .cgsum-l::after{content:" ▾"}
   .cgsum-b{margin:2px 0 10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.03); font-size:13.5px; line-height:1.5}
   .cgsum-h{font-weight:800; margin:8px 0 3px} .cgsum-h:first-child{margin-top:0} .cgsum-li{padding-left:14px; position:relative} .cgsum-li::before{content:"•"; position:absolute; left:2px; color:var(--muted)}
+
+  /* Score card */
+  .sc-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;background:var(--grad);border-radius:18px;padding:20px 22px;margin:14px 0 10px;color:#fff}
+  .sc-hero-t{font-size:21px;font-weight:800;letter-spacing:.2px}.sc-hero-s{font-size:13px;opacity:.92;margin-top:5px;max-width:640px;line-height:1.45}
+  .sc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 2px 10px}.sc-chips{display:flex;gap:6px;flex-wrap:wrap}.sc-rng{font-size:12.5px;color:var(--muted)}
+  .sc-chip{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .sc-chip.on{color:#fff;border-color:transparent;background:rgba(255,255,255,.12)}.sc-hero .sc-set{color:#fff;border-color:rgba(255,255,255,.55);flex:none}
+  .sc-warn{border:1px solid rgba(255,207,122,.45);background:rgba(255,207,122,.08);color:#ffcf7a;border-radius:14px;padding:11px 14px;font-size:13px;line-height:1.5;margin:0 0 10px}
+  .sc-sums{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:900px){.sc-sums{grid-template-columns:repeat(4,1fr)}}
+  .sc-sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.sc-sum-t{font-weight:700;font-size:14px}.sc-sum-s{font-size:12.5px;margin-top:8px;display:flex;align-items:center;gap:6px}.sc-sum-c{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .sc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;margin-right:5px}.sc-dot.g{background:#34c759}.sc-dot.o{background:#ffb03a}.sc-dot.r{background:#ff5a4d}
+  .sc-card h2{font-size:15.5px;margin:0}.sc-bh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.sc-cnt{font-size:12.5px;color:var(--muted);display:flex;align-items:center}.sc-cnt .sc-dot{margin-left:10px}
+  .sc-tr{display:grid;grid-template-columns:1.25fr 1.7fr 46px 76px 76px 104px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
+  .sc-th{font-size:11.5px;color:var(--muted);border-top:none;padding:4px 0 6px}.sc-l{font-weight:600}.sc-c{color:var(--muted);font-size:12px;line-height:1.35}.sc-n{text-align:right;color:var(--muted);font-size:12.5px}.sc-v{text-align:right;white-space:nowrap}.sc-v b{font-weight:700}
+  @media(max-width:760px){.sc-tr{grid-template-columns:1fr auto;gap:4px 10px}.sc-th{display:none}.sc-tr .sc-n{display:none}.sc-tr .sc-c{grid-column:1/2;grid-row:2}.sc-tr .sc-v{grid-row:1/3;grid-column:2}}
+  .sc-recap{white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.55;margin:0;color:var(--txt)}
+  .sc-edit{display:grid;grid-template-columns:1fr;gap:6px}@media(min-width:900px){.sc-edit{grid-template-columns:1fr 1fr;gap:6px 24px}}
+  .sc-er{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;font-size:13px}.sc-er input{margin:0;padding:8px 10px;text-align:right}
 </style>
 </head>
 <body>
@@ -695,7 +713,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 11/12/2026 a -->
+<!-- build 13/12/2026 b -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -977,6 +995,8 @@
     <div id="leadsList"></div>
   </div>
 
+  <div id="view-scorecard" class="wrap hide"><div id="scBox"></div></div>
+
   <div id="view-settings" class="wrap hide">
     <div class="card">
       <h2>⚙️ Réglages des listes</h2>
@@ -1082,6 +1102,7 @@
   <button id="nav-finance" class="hide" onclick="show('finance')"><span class="ic">📈</span>Finance</button>
   <button id="nav-accounts" class="hide" onclick="show('accounts')"><span class="ic">💰</span>Comptes</button>
   <button id="nav-leads" class="hide" onclick="show('leads')"><span class="ic"></span>Appels</button>
+  <button id="nav-scorecard" class="hide" onclick="show('scorecard')"><span class="ic"></span>Score card</button>
   <button id="nav-settings" class="hide" onclick="show('settings')"><span class="ic">⚙️</span>Réglages</button>
 </div>
 
@@ -1192,12 +1213,17 @@ const FORMS = {
     { key:"feeling",   label:"Remarque libre (optionnel)",            type:"textarea" },
   ],
   ads:[
-    { key:"budget",   label:"💸 Budget dépensé aujourd'hui (€)",       type:"number" },
-    { key:"leads",    label:"🎯 Leads captés aujourd'hui",            type:"number" },
-    { key:"rdv_ads",  label:"📅 RDV issus des ads aujourd'hui",       type:"number" },
-    { key:"ads_note", label:"Note du jour (créas testées, ajustements…)", type:"textarea" },
-    { key:"mood",     label:"Ton énergie du jour ⚡️",                type:"mood" },
-    { key:"feeling",  label:"Un mot sur ta journée ? (optionnel)",    type:"textarea" },
+    { key:"budget",       label:"Dépense de la journée (€)",                 type:"number" },
+    { key:"rdv_ads",      label:"RDV pris grâce aux pubs",                   type:"number" },
+    { key:"leads_no_rdv", label:"Leads sans RDV",                            type:"number" },
+    { key:"impressions",  label:"Impressions",                               type:"number" },
+    { key:"link_clicks",  label:"Clics sur le lien",                         type:"number" },
+    { key:"views_3s",     label:"Vues de 3 secondes",                        type:"number" },
+    { key:"thruplays",    label:"ThruPlays",                                 type:"number" },
+    { key:"lp_views",     label:"Vues de la page VSL (page de destination)", type:"number" },
+    { key:"ads_note",     label:"Note du jour (créas testées, ajustements…)", type:"textarea" },
+    { key:"mood",         label:"Ton énergie du jour ⚡️",                    type:"mood" },
+    { key:"feeling",      label:"Un mot sur ta journée ? (optionnel)",       type:"textarea" },
   ],
 };
 // Champs EOD à afficher pour une personne : un setter sur le canal APPEL a son propre jeu d'indicateurs (messages/réponses/réservés/qualifiés).
@@ -1221,7 +1247,7 @@ const SUIVI = {
   closer:[ {key:"cash_gen_day",label:"Cash généré (mois)",money:true}, {key:"cash_day",label:"Cash collecté (mois)",money:true} ],
   setter:[ {key:"contacted",label:"Contactées"}, {key:"in_contact",label:"En contact"}, {key:"calls_booked",label:"Calls pris"} ],
   coach: [ {key:"sessions",label:"Sessions"}, {key:"people",label:"Coachés"} ],
-  ads:  [ {key:"budget",label:"Budget"}, {key:"leads",label:"Leads"}, {key:"rdv_ads",label:"RDV ads"} ],
+  ads:  [ {key:"budget",label:"Budget"}, {key:"rdv_ads",label:"RDV ads"}, {key:"leads_no_rdv",label:"Leads sans RDV"} ],
 };
 const WINS = ["Boom 🎯 EOD envoyé, t'es une machine !","Au top 🙌 merci, ça compte vraiment.","Et voilà 🔥 un EOD de plus au compteur !","Propre 💪 garde le rythme !","Envoyé ✅ ta série continue, bravo !"];
 
@@ -1482,10 +1508,11 @@ const ACCESS_TABS={
   setter: ["home","form"],                                                           // EOD seulement
   closer: ["home","form","clients"],                                                 // EOD + Clients (Impayés & Immersive retirés — pas besoin)
   coach:  ["home","form","clients","coaching","unpaid","immersive"],                 // EOD + Clients + Coaching + Impayés + Immersive
-  hos:    ["home","form","team","coaching","unpaid","immersive","clients","finance"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
+  hos:    ["home","form","team","coaching","unpaid","immersive","clients","finance","scorecard"],  // Head of Sales (ex: Anthony) : TOUS ses onglets habituels + la Finance, le tout EN LECTURE SEULE. Il voit les montants payés (paie équipe, logiciels, prestas, encaissements) mais PAS la rému COO, la marge nette, les Comptes Dubaï ni les Réglages.
+  ads:    ["home","form","scorecard"],                                               // Personne qui gère les pubs : son EOD ads + la score card (sans le cash ni les clients)
   manager:["home","analytics"], // Manager du pôle setting : UNIQUEMENT ses setters (taux + leurs EOD + son récap), lecture seule. Rien sur les closers, les clients ni l'argent.
   finance:["finance"],  // « Montants seuls » : UNIQUEMENT le tableau des encaissements clients, lecture seule, rien d'autre
-  admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads"], // Léa : tout (onglet Objectifs retiré) + Leads iClosed
+  admin:  ["home","form","team","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads","scorecard"], // Léa : tout (onglet Objectifs retiré) + Leads iClosed
 };
 function isMontantsOnly(){ return ACCESS==="finance"; } // « Montants seuls » : seulement le tableau des encaissements (le HoS, lui, voit toute la Finance en lecture seule)
 // Compat anciens rôles : team→closer, client→hos (Anthony HoS), manager→hos.
@@ -1610,7 +1637,7 @@ function applyNavAccess(){
   document.body.classList.toggle("readonly", isViewer()); // bandeau + désactivation visuelle des champs
   document.body.classList.toggle("montants-only", isMontantsOnly()); // accès Montants : n'affiche que le tableau des encaissements
   // Chaque onglet de nav est visible seulement si le rôle y a droit.
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","settings","linkedin","leads","scorecard"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("hide", !canView(k)); });
   initApp();
   show(accessTabs()[0]||"form"); // atterrit sur le 1er onglet autorisé du rôle
 }
@@ -1917,7 +1944,7 @@ function chkRow(it){ it=it||{key:"",label:""}; return `<div class="drow chkrow" 
     <button type="button" class="xrow" onclick="this.closest('.chkrow').remove()">✕</button>
   </div>`; }
 function addChk(){ const box=$("checkBox"); if(box){ box.insertAdjacentHTML("beforeend", chkRow({})); const i=box.lastElementChild.querySelector(".chkLabel"); if(i) i.focus(); } }
-function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["manager","Manager pôle setting — voit UNIQUEMENT les EOD et les taux de ses setters (lecture seule)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
+function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seulement)"],["setter:linkedin","Setter LinkedIn (EOD seulement)"],["setter:appel","Setter Appel (EOD seulement)"],["closer","Closer (EOD + Clients)"],["coach","Coach (EOD + Clients + Coaching + Impayés + Immersive)"],["ads","Ads — son EOD pubs + la Score card (rien d'autre)"],["manager","Manager pôle setting — voit UNIQUEMENT les EOD et les taux de ses setters (lecture seule)"],["hos","Head of Sales (tous ses onglets + Finance, LECTURE SEULE)"],["finance","Montants seuls (lecture seule — juste les encaissements)"],["admin","Admin — Léa (tout)"]]; const curRole=normAccess(it.role||"setter");
   // Pour un setter : on affiche son vrai canal (lu dans l'équipe) → Insta / LinkedIn / Appel
   let curSel=curRole; if(curRole==="setter"){ const _tm=(it.name?(CONFIG.TEAM||[]).find(m=>eqName(m.name,it.name)):null); const _ch=_tm?memberChannel(_tm):"insta"; if(_ch==="linkedin"||_ch==="appel") curSel="setter:"+_ch; }
   return `<div class="drow lgrow" style="flex-wrap:wrap;gap:6px">
@@ -1930,7 +1957,7 @@ function loginRow(it){ it=it||{}; const roles=[["setter","Setter Insta (EOD seul
   </div>`; }
 // 🔗 Sous chaque identifiant : est-il bien rattaché à l'équipe (donc à l'EOD) et à une fiche de rémunération ? (lecture seule)
 function loginLinkBadges(name, access){ name=(name||"").trim(); if(!name) return "";
-  const needs=["setter","closer","coach","hos"].indexOf(access)>=0; if(!needs) return `<div class="sub2" style="flex-basis:100%;font-size:11px;opacity:.7">Accès consultation seulement — pas d'EOD ni de paie liés.</div>`;
+  const needs=["setter","closer","coach","hos","ads"].indexOf(access)>=0; if(!needs) return `<div class="sub2" style="flex-basis:100%;font-size:11px;opacity:.7">Accès consultation seulement — pas d'EOD ni de paie liés.</div>`;
   const tm=(CONFIG.TEAM||[]).find(m=>eqName(m.name,name));
   const pe=(SETTINGS.payList||[]).map(normPay).find(p=>p&&p.name&&eqName(p.name,name));
   const ok=t=>`<span style="color:#7ee2a3">${t}</span>`, ko=t=>`<span style="color:#ffcf7a">${t}</span>`;
@@ -1951,6 +1978,7 @@ const NP_POSTES={
   closer:      {l:"Closer",          access:"closer", role:"closer", title:"Closer",          pct:10, prime:true},
   coach:       {l:"Coach",           access:"coach",  role:"coach",  title:"Coach",           pct:0,  prime:false},
   hos:         {l:"Head of Sales (lecture seule + EOD closer)", access:"hos", role:"closer", title:"Closer", pct:10, prime:true},
+  ads:         {l:"Ads (EOD pubs + Score card)", access:"ads", role:"ads", title:"Ads", pct:0, prime:false},
   manager:     {l:"Manager pôle setting (voit seulement les EOD et taux de ses setters)", access:"manager", role:"", title:"", pct:0, prime:false},
   finance:     {l:"Montants seuls (consultation — pas d'EOD, pas de paie)", access:"finance", role:"", title:"", pct:0, prime:false},
 };
@@ -3075,7 +3103,7 @@ async function exportReport(){
     const [cs,es,ss]=await Promise.all([db.collection("clients").get(), db.collection("eod_reports").orderBy("created_at","desc").limit(2000).get(), db.collection("setter_stats").get()]);
     cls=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted);
     eods=es.docs.map(d=>({id:d.id,...d.data()}));
-    ss.docs.forEach(d=>{ const x=d.data(); if(x.isCalls||x.isCoo||x.isAntho||x.isPresta||x.isLogi||x.isLinkedin||x.isPrestaFile||x.isTeamConfig||x.isSettings||x.isFollowups||x.isAcctTx||x.isAcctCfg||x.isWarnCfg||x.isAckCfg) return; statMap[(x.member||"")+"|"+(x.month||"")]=x; });
+    ss.docs.forEach(d=>{ const x=d.data(); if(x.isCalls||x.isCoo||x.isAntho||x.isPresta||x.isLogi||x.isLinkedin||x.isPrestaFile||x.isTeamConfig||x.isSettings||x.isFollowups||x.isAcctTx||x.isAcctCfg||x.isWarnCfg||x.isAckCfg||x.isScCfg) return; statMap[(x.member||"")+"|"+(x.month||"")]=x; });
   }catch(e){ m.className="msg err"; m.textContent="Erreur : "+e.message; return; }
   const esc=s=>escapeHtml(String(s==null?"":s));
   const dnow=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -3215,7 +3243,7 @@ function coachLogBox(who){ const cs=coachClientsFor(who); const box=$("clientLog
 function pickCoach(val){ _coachPick=val||""; coachLogBox(coachWho()); }
 // Type d'EOD à afficher : pour une personne verrouillée sur elle-même (setter/closer/coach), l'EOD suit son RÔLE D'ACCÈS (fiable, réglé dans Identifiants). HoS/Admin choisissent un membre → rôle de la roster.
 function eodRoleFor(){ const nm=($("member")&&$("member").value)||"";
-  if(!canPickAnyMember()){ if(ACCESS==="coach") return "coach"; if(ACCESS==="closer") return "closer"; if(ACCESS==="setter") return "setter"; if(ACCESS==="hos") return (member(nm).role||"closer"); } // HoS : son EOD = celui de son rôle dans l'équipe (closer par défaut)
+  if(!canPickAnyMember()){ if(ACCESS==="coach") return "coach"; if(ACCESS==="ads") return "ads"; if(ACCESS==="closer") return "closer"; if(ACCESS==="setter") return "setter"; if(ACCESS==="hos") return (member(nm).role||"closer"); } // HoS : son EOD = celui de son rôle dans l'équipe (closer par défaut)
   return member(nm).role; }
 function onMember(){
   const role=eodRoleFor(), box=$("fields"); box.innerHTML=""; _coachPick="";
@@ -3616,15 +3644,159 @@ function dgMineBlock(name){ const m=member(name); const pk=poleForMember(m); if(
   return '<div class="card" style="margin:0 0 12px"><h2 style="font-size:15px;margin:0 0 6px">🎯 Mes objectifs de la semaine</h2>'+rows+
     '<div class="hint">Ton objectif de la semaine et ton avancement (calculé depuis tes EOD). Tu ne vois que les tiens.</div></div>'; }
 
+/* ===================== SCORE CARD — Funnel Meta (pubs → contrat) =====================
+   Sources : EOD de la personne Ads (dépense, RDV, leads, chiffres Meta du jour) + appels iClosed venus des pubs + fiches clients (cash, direction seulement).
+   Aucun branchement direct au compte publicitaire : rien n'est stocké côté Meta dans l'appli. */
+const SC_TH_DEF={cpm:{g:12,r:20},ctr:{g:1.2,r:0.8},cpc:{g:1.5,r:3},hook:{g:30,r:20},hold:{g:25,r:15},lpload:{g:80,r:65},lpconv:{g:10,r:5},cpl:{g:40,r:80},l2rdv:{g:35,r:20},crdv:{g:120,r:250},showup:{g:70,r:55},close:{g:25,r:15}};
+const SC_KW_DEF="ads, ad, meta, facebook, fb, paid";
+const SC_PERIODS=[["hier","Hier"],["7j","7 jours"],["7p","7 jours d'avant"],["30j","30 jours"],["mois","Ce mois"],["moisp","Mois préc."]];
+let SC={p:"7j", cfg:{}, eods:[], leads:[], clients:[], edit:false, leadErr:false};
+function scNum(v){ const n=Number(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; }
+function scRange(p){ const t=todayStr(), y=addDaysISO(t,-1);
+  if(p==="hier") return {a:y,b:y,l:"hier"};
+  if(p==="7p") return {a:addDaysISO(t,-14),b:addDaysISO(t,-8),l:"les 7 jours d'avant"};
+  if(p==="30j") return {a:addDaysISO(t,-30),b:y,l:"30 jours"};
+  if(p==="mois") return {a:t.slice(0,8)+"01",b:t,l:"ce mois"};
+  if(p==="moisp"){ const d=new Date(t.slice(0,8)+"01T12:00:00"); d.setDate(0); const e=ymdLocal(d); return {a:e.slice(0,8)+"01",b:e,l:"le mois précédent"}; }
+  return {a:addDaysISO(t,-7),b:y,l:"7 jours"}; }
+function scDay(s){ if(!s) return ""; const t=String(s); if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const d=new Date(t); return isNaN(d)?t.slice(0,10):ymdLocal(d); }
+function scKwRe(){ const kws=String((SC.cfg&&SC.cfg.kw)||SC_KW_DEF).split(/[,;\n]+/).map(s=>noAcc(s).trim()).filter(Boolean); if(!kws.length) return null;
+  return new RegExp("(^|[^a-z0-9])("+kws.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")([^a-z0-9]|$)"); }
+function scLeadTxt(L){ return leadSource(L)+" | "+(L.event||"")+" | "+(L.slug||""); }
+function scIsMeta(L,re){ return !!re && re.test(noAcc(scLeadTxt(L))); }
+function scIsAdsEod(x){ if(!x) return false; if(x.role==="ads") return true; try{ return (member(x.member)||{}).role==="ads"; }catch(e){ return false; } }
+function scTh(k){ const d=SC_TH_DEF[k]||{}, c=(SC.cfg&&SC.cfg.th&&SC.cfg.th[k])||{}; const pick=(a,b)=>(a!=null&&a!=="")?a:b; return {g:pick(c.g,d.g), r:pick(c.r,d.r)}; }
+function scStatus(v,k,dir){ if(v==null||!k) return ""; const th=scTh(k); if(th.g==null||th.r==null||th.g===""||th.r==="") return ""; const g=scNum(th.g), r=scNum(th.r);
+  if(dir==="down") return v<=g?"g":(v>=r?"r":"o"); return v>=g?"g":(v<=r?"r":"o"); }
+function scCompute(p){ const R=scRange(p), inR=d=>!!d&&d>=R.a&&d<=R.b;
+  const o={R,budget:0,rdv:0,lnr:0,impr:0,clicks:0,v3s:0,thru:0,lpv:0,budI:0,budC:0,leadsL:0,days:0,tenus:0,noshow:0,cancel:0,sansres:0,avenir:0,sales:0,icBooked:0,cash:null,cashN:0};
+  const seen={};
+  (SC.eods||[]).forEach(x=>{ if(!scIsAdsEod(x)||!inR(x.report_date)) return; const P=x.payload||{}; if(!seen[x.report_date]){ seen[x.report_date]=1; o.days++; }
+    const bu=scNum(P.budget); o.budget+=bu; const r=scNum(P.rdv_ads); o.rdv+=r;
+    const ln=(P.leads_no_rdv!=null&&P.leads_no_rdv!=="")?scNum(P.leads_no_rdv):Math.max(0,scNum(P.leads)-r); o.lnr+=ln;
+    // Ratios : on ne rapporte la dépense (ou les leads) qu'aux jours où le chiffre Meta correspondant a été saisi, pour ne pas fausser un coût avec des jours incomplets.
+    if(scNum(P.impressions)>0) o.budI+=bu; if(scNum(P.link_clicks)>0) o.budC+=bu; if(scNum(P.lp_views)>0) o.leadsL+=r+ln;
+    o.impr+=scNum(P.impressions); o.clicks+=scNum(P.link_clicks); o.v3s+=scNum(P.views_3s); o.thru+=scNum(P.thruplays); o.lpv+=scNum(P.lp_views); });
+  o.leads=o.rdv+o.lnr;
+  const re=scKwRe(), saleLeads=[];
+  (SC.leads||[]).forEach(L=>{ if(!scIsMeta(L,re)) return;
+    const bk=(L.events||[]).filter(e=>e.type==="booked").map(e=>String(e.at||"")).sort()[0]; if(inR(scDay(bk))) o.icBooked++;
+    if(!inR(scDay(L.start))) return; const st=leadState(L);
+    if(st.k==="cancel"){ o.cancel++; return; } if(st.k==="up"){ o.avenir++; return; } if(st.k==="todo"||st.k==="old"){ o.sansres++; return; }
+    const lab=noAcc(st.l); if(/presentation|no.?show/.test(lab)){ o.noshow++; return; } if(/reporte/.test(lab)){ o.cancel++; return; }
+    o.tenus++; if(/vente|acompte/.test(lab)&&!/pas de vente/.test(lab)){ o.sales++; saleLeads.push(L); } });
+  if((SC.clients||[]).length){ o.cash=0; const nk=s=>noAcc(s).replace(/\s+/g," ").trim();
+    saleLeads.forEach(L=>{ const em=String(L.email||"").toLowerCase().trim(), nm=leadKeyName(L);
+      const c=SC.clients.find(c=>(em&&String(c.mail||"").toLowerCase().trim()===em)||(nm&&(nk((c.prenom||"")+" "+(c.nom||""))===nm||nk((c.nom||"")+" "+(c.prenom||""))===nm)));
+      if(c){ o.cashN++; try{ o.cash+=Number(clientEncaisse(c))||0; }catch(e){} } }); }
+  return o; }
+function scFmt(v,f){ if(v==null||(typeof v==="number"&&!isFinite(v))) return "—";
+  if(f==="eur") return Math.round(v).toLocaleString("fr-FR")+" €";
+  if(f==="eur2") return (Math.round(v*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+  if(f==="pct") return (Math.round(v*10)/10).toLocaleString("fr-FR")+" %";
+  if(f==="x") return (Math.round(v*100)/100).toLocaleString("fr-FR")+" ×";
+  return Math.round(v).toLocaleString("fr-FR"); }
+function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
+  const planned=o.tenus+o.noshow+o.cancel+o.sansres;
+  const B=[
+   {k:"ads", t:"1 · Ads", rows:[
+     {l:"Budget dépensé", c:"Dépense Meta saisie dans l'EOD ads", v:o.budget, f:"eur"},
+     {l:"CPM", c:"Dépense ÷ impressions × 1 000", v:o.impr>0?o.budI/o.impr*1000:null, f:"eur2", d:"down", th:"cpm"},
+     {l:"CTR lien", c:"Clics sur le lien ÷ impressions", v:pc(o.clicks,o.impr), f:"pct", d:"up", th:"ctr"},
+     {l:"CPC lien", c:"Dépense ÷ clics sur le lien", v:dv(o.budC,o.clicks), f:"eur2", d:"down", th:"cpc"},
+     {l:"Hook rate", c:"Vues 3 s ÷ impressions", v:pc(o.v3s,o.impr), f:"pct", d:"up", th:"hook"},
+     {l:"Hold rate", c:"ThruPlays ÷ vues 3 s", v:pc(o.thru,o.v3s), f:"pct", d:"up", th:"hold"} ]},
+   {k:"site", t:"2 · Site (page VSL)", rows:[
+     {l:"Vues de la page VSL", c:"Vues de page de destination (Meta)", v:o.lpv, f:"int"},
+     {l:"Taux de chargement de la page", c:"Vues de la page ÷ clics sur le lien", v:pc(o.lpv,o.clicks), f:"pct", d:"up", th:"lpload"},
+     {l:"Leads", c:"RDV + leads sans RDV", v:o.leads, f:"int"},
+     {l:"Conversion page → lead", c:"Leads ÷ vues de la page", v:pc(o.leadsL,o.lpv), f:"pct", d:"up", th:"lpconv"},
+     {l:"Coût par lead", c:"Dépense ÷ leads", v:dv(o.budget,o.leads), f:"eur", d:"down", th:"cpl"} ]},
+   {k:"set", t:"3 · Setting", rows:[
+     {l:"Leads Meta reçus", c:"RDV + leads sans RDV (EOD ads)", v:o.leads, f:"int"},
+     {l:"RDV réservés", c:"Saisis dans l'EOD ads"+(o.icBooked?" · iClosed en compte "+o.icBooked:""), v:o.rdv, f:"int"},
+     {l:"Lead → RDV réservé", c:"RDV ÷ leads", v:pc(o.rdv,o.leads), f:"pct", d:"up", th:"l2rdv"},
+     {l:"Coût par RDV réservé", c:"Dépense ÷ RDV", v:dv(o.budget,o.rdv), f:"eur", d:"down", th:"crdv"},
+     {l:"Show-up rate", c:"Calls tenus ÷ (tenus + absents) — iClosed", v:pc(o.tenus,o.tenus+o.noshow), f:"pct", d:"up", th:"showup"},
+     {l:"No-shows", c:"Résultat « non-présentation » dans iClosed", v:o.noshow, f:"int"},
+     {l:"Annulés ou reportés", c:"Appels des pubs annulés ou reportés", v:o.cancel, f:"int"},
+     {l:"Taux d'annulation", c:"Annulés ÷ appels prévus", v:pc(o.cancel,planned), f:"pct"},
+     {l:"Sans résultat saisi", c:"Appels passés sans résultat dans iClosed", v:o.sansres, f:"int", flag:o.sansres>0?"r":""} ]},
+   {k:"clo", t:"4 · Closing", rows:[
+     {l:"Calls tenus", c:"Appels des pubs avec un résultat (hors absents) — iClosed", v:o.tenus, f:"int"},
+     {l:"Coût par call tenu", c:"Dépense ÷ calls tenus", v:dv(o.budget,o.tenus), f:"eur"},
+     {l:"Contrats signés", c:"Résultat « vente » ou « acompte » dans iClosed", v:o.sales, f:"int"},
+     {l:"Close rate", c:"Contrats signés ÷ calls tenus", v:pc(o.sales,o.tenus), f:"pct", d:"up", th:"close"},
+     {l:"Coût par client (CAC)", c:"Dépense ÷ contrats signés", v:dv(o.budget,o.sales), f:"eur"} ]} ];
+  if(o.cash!=null){ B[3].rows.push({l:"Cash encaissé", c:"Encaissé à ce jour sur les clients signés ("+o.cashN+" fiche"+(o.cashN>1?"s":"")+" reliée"+(o.cashN>1?"s":"")+" sur "+o.sales+")", v:o.cash, f:"eur"});
+    B[3].rows.push({l:"Retour sur pub (ROAS)", c:"Cash encaissé ÷ dépense", v:dv(o.cash,o.budget), f:"x"}); }
+  B.forEach(b=>{ b.g=0; b.o=0; b.r=0; b.rows.forEach(r=>{ r.s=r.flag||scStatus(r.v,r.th,r.d); if(r.s) b[r.s]++; }); });
+  return B; }
+function scRecap(){ const H=scCompute("hier"), W=scCompute("7j"), V=scCompute("7p"); const e=n=>Math.round(n).toLocaleString("fr-FR")+" €", pl=(n,s,p)=>n+" "+(n>1?(p||s+"s"):s);
+  const day=new Date(todayStr()+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+  const l1="Dépenses et résultats d'hier : "+e(H.budget)+", "+H.rdv+" RDV"+(H.rdv>0?" ("+e(H.budget/H.rdv)+"/RDV)":"")+", "+pl(H.lnr,"lead")+" sans RDV";
+  const l2="Cumul sur 7 jours : "+e(W.budget)+", "+W.rdv+" RDV"+(W.rdv>0?", "+e(W.budget/W.rdv)+"/RDV":"")+" (semaine d'avant : "+V.rdv+" RDV), "+pl(W.tenus,"call tenu","calls tenus")+", "+pl(W.noshow+W.cancel,"annulé ou absent","annulés ou absents")+", "+W.sansres+" sans résultat saisi, "+pl(W.lnr,"lead")+" sans RDV";
+  return "Écosystème Viral ("+day+")\n\n"+l1+"\n\n"+l2; }
+function scCopyRecap(btn){ const t=scRecap(); const ok=()=>{ if(btn){ const o=btn.textContent; btn.textContent="Copié ✓"; setTimeout(()=>{ btn.textContent=o; },1600); } };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,()=>{}); return; } }catch(e){}
+  try{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); ok(); }catch(e){} }
+async function loadScorecard(){ const box=$("scBox"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
+  if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
+  try{ const s=await eodQueryForMe(2000).get(); SC.eods=s.docs.map(d=>({id:d.id,...d.data()})); }catch(e){ SC.eods=[]; }
+  try{ const ls=await db.collection("lead_events").get(); SC.leads=leadBuild(ls.docs.map(d=>d.data())); SC.leadErr=false; }catch(e){ SC.leads=[]; SC.leadErr=true; }
+  try{ const d=await db.collection("setter_stats").doc("cfg_scorecard").get(); SC.cfg=(d.exists&&d.data())||{}; }catch(e){ SC.cfg={}; }
+  SC.clients=[]; if(isAdmin()||ACCESS==="hos"){ try{ const cs=await db.collection("clients").get(); SC.clients=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){} }
+  renderScorecard(); }
+function scSetPeriod(p){ SC.p=p; renderScorecard(); }
+function scToggleEdit(){ SC.edit=!SC.edit; renderScorecard(); }
+function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=escapeHtml, o=scCompute(SC.p), B=scBlocks(o), R=o.R;
+  const dl=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+  const nDays=Math.round((new Date(R.b+"T12:00:00")-new Date(R.a+"T12:00:00"))/86400000)+1;
+  const dot=s=>s?`<i class="sc-dot ${s}"></i>`:"";
+  const stTxt=b=>{ if(!(b.g+b.o+b.r)) return ["","Pas encore de chiffres"]; if(b.r) return ["r","À corriger"]; if(b.o) return ["o","À surveiller"]; return ["g","Dans le vert"]; };
+  const chips=SC_PERIODS.map(p=>`<button type="button" class="sc-chip${SC.p===p[0]?" on":""}" onclick="scSetPeriod('${p[0]}')">${p[1]}</button>`).join("");
+  const cards=B.map(b=>{ const s=stTxt(b); return `<div class="sc-sum"><div class="sc-sum-t">${esc(b.t.replace(/^\d · /,""))}</div><div class="sc-sum-s">${dot(s[0])}${s[1]}</div><div class="sc-sum-c">${b.g} vert · ${b.o} orange · ${b.r} rouge</div></div>`; }).join("");
+  const arrow=d=>d==="up"?"↑":(d==="down"?"↓":"");
+  const thv=(k,w,f)=>{ if(!k) return "—"; const t=scTh(k)[w]; return (t==null||t==="")?"—":scFmt(scNum(t),f==="pct"?"pct":(f==="eur2"?"eur2":(f==="eur"?"eur":"int"))); };
+  const blocks=B.map(b=>`<div class="card sc-card"><div class="sc-bh"><h2>${esc(b.t)}</h2><span class="sc-cnt"><i class="sc-dot g"></i>${b.g}<i class="sc-dot o"></i>${b.o}<i class="sc-dot r"></i>${b.r}</span></div>
+    <div class="sc-tb"><div class="sc-tr sc-th"><span>Indicateur</span><span class="sc-c">Calcul</span><span class="sc-n">Sens</span><span class="sc-n">Vert</span><span class="sc-n">Rouge</span><span class="sc-v">Résultat</span></div>`+
+    b.rows.map(r=>`<div class="sc-tr"><span class="sc-l">${esc(r.l)}</span><span class="sc-c">${esc(r.c)}</span><span class="sc-n">${arrow(r.d)}</span><span class="sc-n">${thv(r.th,"g",r.f)}</span><span class="sc-n">${thv(r.th,"r",r.f)}</span><span class="sc-v">${dot(r.s)}<b>${scFmt(r.v,r.f)}</b></span></div>`).join("")+`</div></div>`).join("");
+  const warn=[];
+  if(o.days<nDays && SC.p!=="mois") warn.push(`EOD ads remplis : <b>${o.days} jour${o.days>1?"s":""} sur ${nDays}</b> — les chiffres Ads et Site sont incomplets tant qu'il manque des jours.`);
+  if(SC.leadErr) warn.push("Les appels iClosed ne sont pas lisibles avec cet accès : les lignes show-up, calls tenus et contrats restent à zéro.");
+  else if(!(SC.leads||[]).some(L=>scIsMeta(L,scKwRe()))) warn.push("Aucun appel iClosed n'est reconnu comme venant des pubs. Vérifie les mots-clés de source dans « Régler »"+(isAdmin()?"":" (à demander à Léa)")+".");
+  let editor="";
+  if(isAdmin() && SC.edit){ const TH=[["cpm","CPM (€)"],["ctr","CTR lien (%)"],["cpc","CPC lien (€)"],["hook","Hook rate (%)"],["hold","Hold rate (%)"],["lpload","Chargement page (%)"],["lpconv","Page → lead (%)"],["cpl","Coût par lead (€)"],["l2rdv","Lead → RDV (%)"],["crdv","Coût par RDV (€)"],["showup","Show-up (%)"],["close","Close rate (%)"]];
+    const cnt={}; (SC.leads||[]).forEach(L=>{ const k=(leadSource(L)||"(sans source)")+" · "+(L.event||"(sans événement)"); cnt[k]=(cnt[k]||0)+1; }); const re=scKwRe();
+    const srcs=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,14).map(e=>{ const m=!!re&&re.test(noAcc(e[0])); return `<div class="kv"><span class="k">${esc(e[0])}</span><span class="v" style="color:${m?"#7ee2a3":"var(--muted)"}">${e[1]} appel${e[1]>1?"s":""}${m?" · compté comme pub":""}</span></div>`; }).join("");
+    editor=`<div class="card sc-card"><h2 style="font-size:15px;margin:0 0 4px">Régler la score card</h2><div class="sub2">Seuils : vert = objectif atteint, rouge = seuil d'alerte. Laisse vide pour revenir à la valeur par défaut.</div>
+      <div class="sc-edit">`+TH.map(t=>{ const c=(SC.cfg.th&&SC.cfg.th[t[0]])||{}, d=SC_TH_DEF[t[0]]; return `<div class="sc-er"><span>${t[1]}</span><input class="scG" data-k="${t[0]}" type="text" inputmode="decimal" placeholder="${d.g}" value="${c.g!=null?esc(String(c.g)):""}" title="Vert"><input class="scR" data-k="${t[0]}" type="text" inputmode="decimal" placeholder="${d.r}" value="${c.r!=null?esc(String(c.r)):""}" title="Rouge"></div>`; }).join("")+`</div>
+      <label style="margin-top:14px;display:block">Mots qui désignent les pubs dans iClosed (source ou nom de l'événement), séparés par des virgules</label>
+      <input id="scKw" type="text" value="${esc(String(SC.cfg.kw||SC_KW_DEF))}">
+      <div class="hint">Un appel iClosed est compté dans la score card si sa source ou le nom de son événement contient un de ces mots.</div>
+      <div style="margin-top:12px"><div class="sub2" style="margin-bottom:4px">Sources vues dans iClosed</div>${srcs||'<div class="sub2">Aucun appel chargé.</div>'}</div>
+      <button class="btn" type="button" onclick="scSaveCfg()">Enregistrer les réglages</button><div id="scMsg" class="msg"></div></div>`; }
+  box.innerHTML=`<div class="sc-hero"><div><div class="sc-hero-t">Funnel Meta</div><div class="sc-hero-s">De la pub jusqu'au contrat, uniquement ce qui vient des pubs. Vert = au seuil ou mieux, rouge = au seuil d'alerte ou pire, orange = entre les deux.</div></div>${isAdmin()?`<button type="button" class="sc-chip sc-set" onclick="scToggleEdit()">${SC.edit?"Fermer les réglages":"Régler"}</button>`:""}</div>
+    <div class="sc-bar"><div class="sc-chips">${chips}</div><div class="sc-rng">Du ${dl(R.a)} au ${dl(R.b)}</div></div>
+    ${warn.length?`<div class="sc-warn">${warn.join("<br>")}</div>`:""}
+    <div class="sc-sums">${cards}</div>${editor}${blocks}
+    <div class="card sc-card"><div class="sc-bh"><h2>Résumé à envoyer</h2><button type="button" class="sc-chip" onclick="scCopyRecap(this)">Copier</button></div><pre class="sc-recap">${esc(scRecap())}</pre></div>
+    <div style="height:24px"></div>`; }
+async function scSaveCfg(){ if(!isAdmin()||!fbReady()) return; initFirebase(); const th={}; const rd=(sel,w)=>document.querySelectorAll(sel).forEach(i=>{ const v=String(i.value||"").trim(); if(v==="") return; const k=i.getAttribute("data-k"); (th[k]=th[k]||{})[w]=scNum(v); });
+  rd("#scBox .scG","g"); rd("#scBox .scR","r"); const kw=String(($("scKw")&&$("scKw").value)||"").trim(); const m=$("scMsg");
+  try{ await db.collection("setter_stats").doc("cfg_scorecard").set({isScCfg:true, th:th, kw:kw}); SC.cfg={isScCfg:true,th:th,kw:kw}; SC.edit=false; renderScorecard(); }
+  catch(e){ if(m){ m.className="msg err"; m.style.display="block"; m.textContent="Erreur : "+e.message; } } }
+
 /* ===================== NAV (animée) ===================== */
 function show(v){
   // Accès par rôle : Finance ouverte au Head of Sales (lecture seule) ET à l'admin ; Comptes (Dubai) & Réglages = Léa seule. Tout est géré par canView (ACCESS_TABS).
   if(!canView(v)) v=accessTabs()[0]||"form"; // le rôle n'a pas droit à cet onglet → on le renvoie sur son 1er onglet autorisé
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
-  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads","scorecard"].forEach(k=> { const el=$("view-"+k); if(el) el.classList.toggle("hide",k!==v); });
+  ["home","form","team","goals","analytics","coaching","unpaid","immersive","clients","finance","accounts","linkedin","settings","leads","scorecard"].forEach(k=>{ const b=$("nav-"+k); if(b) b.classList.toggle("active",k===v); });
   const el=$("view-"+v); if(el){ el.style.animation="none"; void el.offsetWidth; el.style.animation="viewIn .3s ease"; }
   if(v==="home") loadHome();
   if(v==="leads") loadLeads();
+  if(v==="scorecard") loadScorecard();
   if(v==="form"){ lockMemberSelect(); loadMyEods(); }
   if(v==="team"){ $("memberDetail").classList.add("hide"); $("teamList").classList.remove("hide"); loadTeam(); }
   if(v==="goals") loadGoals();
@@ -4221,6 +4393,7 @@ function renderMyHome(){ const box=$("homeBox"); if(!box) return; const esc=esca
     const expM=(m,d)=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?m.role==="closer":true); };
     const miss=team.filter(m=>expM(m,yd) && !(EODS||[]).some(x=>x.report_date===yd && eqName(x.member,m.name))).map(m=>m.name);
     T(miss.length===0,miss.length?"EOD manquants — "+dayLabel(yd):"Tous les EOD de "+dayLabel(yd)+" sont remplis",miss.length?esc(miss.join(", ")):"",ACCESS==="hos"?"team":"analytics",miss.length>0); }
+  if(ACCESS==="ads") T(true,"Voir la score card des pubs","Tes chiffres de la veille s'y ajoutent dès que ton EOD est envoyé.","scorecard");
   const done=tasks.filter(x=>x.done).length, score=tasks.length?Math.round(done/tasks.length*100):100, C=2*Math.PI*30, scol=score===100?"#34c759":(score>=50?"#ffcf7a":"#ff7a6b");
   let streak=0; try{ streak=_streakDays(me)||0; }catch(e){}
   // Mes chiffres du mois (depuis mes EOD)
@@ -5325,7 +5498,7 @@ async function loadFinance(){
   // On recharge TOUJOURS clients + EOD frais → les nouveaux clients / paiements validés remontent en temps réel (fini les chiffres périmés)
   try{ const s=await db.collection("clients").get(); CLIENTS=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){}
   try{ const s=await db.collection("eod_reports").orderBy("created_at","desc").limit(1000).get(); EODS=s.docs.map(d=>({id:d.id,...d.data()})); }catch(e){}
-  try{ const s=await db.collection("setter_stats").get(); SSTATS={}; CALLTRK={}; COO={}; PRESTA={}; LOGI={}; ANTHO={}; s.docs.forEach(d=>{ const x=d.data(); if(x.isCalls){ CALLTRK[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isCoo){ COO[x.month]=x; return; } if(x.isAntho){ ANTHO[x.month]=x; return; } if(x.isPresta){ PRESTA[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isLogi){ LOGI[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isTeamConfig||x.isSettings||x.isFollowups||x.isAcctTx||x.isAcctCfg||x.isWarnCfg||x.isAckCfg||x.isLinkedin) return; SSTATS[(x.member||"")+"|"+(x.month||"")]=x; }); }catch(e){ SSTATS={}; }
+  try{ const s=await db.collection("setter_stats").get(); SSTATS={}; CALLTRK={}; COO={}; PRESTA={}; LOGI={}; ANTHO={}; s.docs.forEach(d=>{ const x=d.data(); if(x.isCalls){ CALLTRK[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isCoo){ COO[x.month]=x; return; } if(x.isAntho){ ANTHO[x.month]=x; return; } if(x.isPresta){ PRESTA[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isLogi){ LOGI[x.month]=Array.isArray(x.list)?x.list:[]; return; } if(x.isTeamConfig||x.isSettings||x.isFollowups||x.isAcctTx||x.isAcctCfg||x.isWarnCfg||x.isAckCfg||x.isLinkedin||x.isScCfg) return; SSTATS[(x.member||"")+"|"+(x.month||"")]=x; }); }catch(e){ SSTATS={}; }
   // Récupère les anciens logiciels saisis dans la carte COO (coo.lines) → section Logiciels, si pas encore de section pour ce mois
   Object.keys(COO).forEach(mo=>{ const old=COO[mo]&&COO[mo].lines; if(Array.isArray(old)&&old.length && !(LOGI[mo]&&LOGI[mo].length)){ LOGI[mo]=old.map((l,i)=>({id:"g"+mo.replace(/-/g,"")+i, name:l.l||l.name||"", amount:Number(l.a!=null?l.a:l.amount)||0})); } });
   renderFinance();
