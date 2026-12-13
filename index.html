@@ -685,6 +685,7 @@
   .sc-recap{white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.55;margin:0;color:var(--txt)}
   .sc-edit{display:grid;grid-template-columns:1fr;gap:6px}@media(min-width:900px){.sc-edit{grid-template-columns:1fr 1fr;gap:6px 24px}}
   .sc-er{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;font-size:13px}.sc-er input{margin:0;padding:8px 10px;text-align:right}
+  .ads-auto{margin-top:8px}.ads-r{display:grid;grid-template-columns:1.4fr 1fr 1fr .9fr;gap:8px;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px;align-items:center}.ads-h{border-top:none;font-size:11.5px;color:var(--muted);padding:2px 0 4px}.ads-s{font-size:11.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -713,7 +714,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 14/12/2026 a -->
+<!-- build 14/12/2026 c -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -1213,15 +1214,8 @@ const FORMS = {
     { key:"feeling",   label:"Remarque libre (optionnel)",            type:"textarea" },
   ],
   ads:[
-    { key:"budget",       label:"Dépense de la journée (€)",                 type:"number", hint:"Où le trouver : Gestionnaire de publicités Meta → onglet Campagnes → date réglée sur la journée concernée → colonne « Montant dépensé », ligne de total en bas. Tous les chiffres ci-dessous se lisent au même endroit, sur la même ligne de total." },
-    { key:"rdv_ads",      label:"RDV pris grâce aux pubs",                   type:"number", hint:"Nombre de RDV réservés ce jour-là sur l'événement iClosed des pubs, celui qui se termine par (a)." },
-    { key:"leads_no_rdv", label:"Leads sans RDV",                            type:"number", hint:"Personnes arrivées par les pubs qui ont laissé leurs coordonnées mais n'ont pas réservé de RDV." },
-    { key:"impressions",  label:"Impressions",                               type:"number", hint:"Colonne « Impressions » : nombre de fois où les pubs ont été affichées." },
-    { key:"link_clicks",  label:"Clics sur le lien",                         type:"number", hint:"Colonne « Clics sur un lien » (pas « Clics (tous) »)." },
-    { key:"views_3s",     label:"Vues de 3 secondes",                        type:"number", hint:"Colonne « Lectures de vidéo de 3 secondes »." },
-    { key:"thruplays",    label:"ThruPlays",                                 type:"number", hint:"Colonne « ThruPlays » : nombre de fois où la vidéo a été regardée jusqu'au bout, ou pendant au moins 15 secondes." },
-    { key:"lp_views",     label:"Vues de la page VSL (page de destination)", type:"number", hint:"Colonne « Vues de la page de destination » : visiteurs dont la page VSL s'est vraiment chargée après le clic. Si une colonne manque : bouton « Colonnes » → « Personnaliser les colonnes », puis cherche son nom." },
-    { key:"ads_note",     label:"Note du jour (créas testées, ajustements…)", type:"textarea" },
+    { key:"ads_ok",       label:"✅ J'ai relu les chiffres du jour, ils sont justes", type:"check" },
+    { key:"ads_note",     label:"Note du jour (chiffre à corriger, créas testées, ajustements…)", type:"textarea" },
     { key:"mood",         label:"Ton énergie du jour ⚡️",                    type:"mood" },
     { key:"feeling",      label:"Un mot sur ta journée ? (optionnel)",       type:"textarea" },
   ],
@@ -1247,7 +1241,7 @@ const SUIVI = {
   closer:[ {key:"cash_gen_day",label:"Cash généré (mois)",money:true}, {key:"cash_day",label:"Cash collecté (mois)",money:true} ],
   setter:[ {key:"contacted",label:"Contactées"}, {key:"in_contact",label:"En contact"}, {key:"calls_booked",label:"Calls pris"} ],
   coach: [ {key:"sessions",label:"Sessions"}, {key:"people",label:"Coachés"} ],
-  ads:  [ {key:"budget",label:"Budget"}, {key:"rdv_ads",label:"RDV ads"}, {key:"leads_no_rdv",label:"Leads sans RDV"} ],
+  ads:  [ ],
 };
 const WINS = ["Boom 🎯 EOD envoyé, t'es une machine !","Au top 🙌 merci, ça compte vraiment.","Et voilà 🔥 un EOD de plus au compteur !","Propre 💪 garde le rythme !","Envoyé ✅ ta série continue, bravo !"];
 
@@ -3249,6 +3243,7 @@ function onMember(){
   const role=eodRoleFor(), box=$("fields"); box.innerHTML=""; _coachPick="";
   if(role==="setter"||role==="closer") box.insertAdjacentHTML("beforeend",'<div id="fuMineWrap"></div>'); // 📌 follow-ups à relancer (tout en haut, à dérouler)
   if(role==="setter"||role==="closer"||role==="ads") box.insertAdjacentHTML("beforeend",'<div id="setterGoalsWrap"></div>');
+  if(role==="ads"){ box.insertAdjacentHTML("beforeend",'<div id="adsAutoWrap"></div>'); try{ adsAutoLoad(); }catch(e){} }
   eodFields(role,$("member").value).forEach(f=>{
     let inp;
     if(f.type==="check"){ box.insertAdjacentHTML("beforeend",`<label class="ckline" style="margin-top:12px"><input type="checkbox" id="f_${f.key}"> ${f.label}</label>`); return; }
@@ -3651,9 +3646,11 @@ const SC_TH_DEF={cpm:{g:12,r:20},ctr:{g:1.2,r:0.8},cpc:{g:1.5,r:3},hook:{g:30,r:
 const SC_KW_DEF=""; // aucun mot-clé par défaut : seuls les appels de l'événement (a) comptent comme pubs
 const SC_EV_DEF="a"; // étiquette entre parenthèses à la fin du nom de l'événement iClosed : (a) = l'événement des pubs
 const SC_PERIODS=[["hier","Hier"],["7j","7 jours"],["7p","7 jours d'avant"],["30j","30 jours"],["mois","Ce mois"],["moisp","Mois préc."]];
-let SC={p:"7j", cfg:{}, eods:[], leads:[], clients:[], daily:{}, edit:false, leadErr:false};
+let SC={p:"7j", cfg:{}, eods:[], leads:[], clients:[], daily:{}, edit:false, leadErr:false, rdvSrc:"iclosed"}; // rdvSrc : les RDV viennent d'iClosed (source fiable, automatique) ; "eod" ne sert qu'aux tests
 function scNum(v){ const n=Number(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; }
-function scRange(p){ const t=todayStr(), y=addDaysISO(t,-1);
+const SC_START="2026-12-09"; // avant cette date, iClosed n'était pas relié en direct : on ne compte rien d'antérieur
+function scRange(p){ const R=(p&&typeof p==="object")?{a:p.a,b:p.b,l:""}:scRange0(p); if(SC.start!==false && R.a<SC_START) R.a=SC_START; return R; }
+function scRange0(p){ const t=todayStr(), y=addDaysISO(t,-1);
   if(p==="hier") return {a:y,b:y,l:"hier"};
   if(p==="7p") return {a:addDaysISO(t,-14),b:addDaysISO(t,-8),l:"les 7 jours d'avant"};
   if(p==="30j") return {a:addDaysISO(t,-30),b:y,l:"30 jours"};
@@ -3675,16 +3672,18 @@ function scStatus(v,k,dir){ if(v==null||!k) return ""; const th=scTh(k); if(th.g
 function scCompute(p){ const R=scRange(p), inR=d=>!!d&&d>=R.a&&d<=R.b;
   const o={R,budget:0,rdv:0,lnr:0,impr:0,clicks:0,v3s:0,thru:0,lpv:0,budI:0,budC:0,leadsL:0,days:0,tenus:0,noshow:0,cancel:0,sansres:0,avenir:0,sales:0,icBooked:0,cash:null,cashN:0};
   // Un jour = l'EOD ads s'il existe, complété ou remplacé pour les chiffres Meta par le relevé automatique (collection ads_daily) quand il est là.
-  const re=scKwRe(), D={}, day=d=>(D[d]=D[d]||{bu:0,rdv:null,ln:null,im:0,cl:0,v3:0,th:0,lp:0});
-  (SC.eods||[]).forEach(x=>{ if(!scIsAdsEod(x)||!inR(x.report_date)) return; const P=x.payload||{}, d=day(x.report_date);
+  const re=scKwRe(), D={}, day=d=>(D[d]=D[d]||{bu:0,rdv:null,ln:null,im:0,cl:0,v3:0,th:0,lp:0,src:false});
+  (SC.eods||[]).forEach(x=>{ if(!scIsAdsEod(x)||!inR(x.report_date)) return; const P=x.payload||{}, d=day(x.report_date); if(scNum(P.budget)>0||scNum(P.impressions)>0) d.src=true;
     d.bu+=scNum(P.budget); const r=scNum(P.rdv_ads); d.rdv=(d.rdv||0)+r;
     d.ln=(d.ln||0)+((P.leads_no_rdv!=null&&P.leads_no_rdv!=="")?scNum(P.leads_no_rdv):Math.max(0,scNum(P.leads)-r));
     d.im+=scNum(P.impressions); d.cl+=scNum(P.link_clicks); d.v3+=scNum(P.views_3s); d.th+=scNum(P.thruplays); d.lp+=scNum(P.lp_views); });
   const icDay={}; (SC.leads||[]).forEach(L=>{ if(!scIsMeta(L,re)) return; const bk=scDay((L.events||[]).filter(e=>e.type==="booked").map(e=>String(e.at||"")).sort()[0]); if(bk) icDay[bk]=(icDay[bk]||0)+1; });
-  Object.keys(SC.daily||{}).forEach(k=>{ if(!inR(k)) return; const a=SC.daily[k]||{}, d=day(k);
+  Object.keys(SC.daily||{}).forEach(k=>{ if(!inR(k)) return; const a=SC.daily[k]||{}, d=day(k); d.src=true; d.apiLeads=(a.leads!=null&&a.leads!=="")?scNum(a.leads):null;
     d.bu=scNum(a.spend); d.im=scNum(a.impressions); d.cl=scNum(a.link_clicks); d.v3=scNum(a.views_3s); d.th=scNum(a.thruplays); d.lp=scNum(a.lp_views);
     if(d.rdv==null){ d.rdv=icDay[k]||0; d.ln=(a.leads!=null&&a.leads!=="")?Math.max(0,scNum(a.leads)-d.rdv):0; } }); // pas d'EOD ce jour-là : RDV = réservations iClosed de l'événement des pubs
-  Object.keys(D).forEach(k=>{ const d=D[k]; o.days++; o.budget+=d.bu; o.rdv+=d.rdv||0; o.lnr+=d.ln||0; o.impr+=d.im; o.clicks+=d.cl; o.v3s+=d.v3; o.thru+=d.th; o.lpv+=d.lp;
+  // Source de vérité des RDV : iClosed (événement des pubs, jour de la réservation). L'EOD ads ne sert plus que pour les « leads sans RDV » s'il est rempli.
+  if(SC.rdvSrc!=="eod" && !SC.leadErr){ Object.keys(icDay).forEach(k=>{ if(inR(k)) day(k); }); Object.keys(D).forEach(k=>{ const d=D[k], r=icDay[k]||0; if(d.ln==null) d.ln=d.apiLeads!=null?Math.max(0,d.apiLeads-r):0; d.rdv=r; }); }
+  Object.keys(D).forEach(k=>{ const d=D[k]; if(d.src) o.days++; o.budget+=d.bu; o.rdv+=d.rdv||0; o.lnr+=d.ln||0; o.impr+=d.im; o.clicks+=d.cl; o.v3s+=d.v3; o.thru+=d.th; o.lpv+=d.lp;
     // Ratios : on ne rapporte la dépense (ou les leads) qu'aux jours où le chiffre Meta correspondant existe, pour ne pas fausser un coût avec des jours incomplets.
     if(d.im>0) o.budI+=d.bu; if(d.cl>0) o.budC+=d.bu; if(d.lp>0) o.leadsL+=(d.rdv||0)+(d.ln||0); });
   o.leads=o.rdv+o.lnr;
@@ -3711,7 +3710,7 @@ function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
   const cx=o.R.a<"2026-12-08"?" (annulations connues depuis le 8 déc. seulement)":""; // avant cette date, iClosed n'envoyait pas encore les annulations à l'appli
   const B=[
    {k:"ads", t:"1 · Ads", rows:[
-     {l:"Budget dépensé", c:"Dépense Meta (relevé automatique, sinon EOD ads)", v:o.budget, f:"eur"},
+     {l:"Budget dépensé", c:"Dépense Meta, relevée automatiquement chaque matin", v:o.budget, f:"eur"},
      {l:"CPM", c:"Dépense ÷ impressions × 1 000", v:o.impr>0?o.budI/o.impr*1000:null, f:"eur2", d:"down", th:"cpm"},
      {l:"CTR lien", c:"Clics sur le lien ÷ impressions", v:pc(o.clicks,o.impr), f:"pct", d:"up", th:"ctr"},
      {l:"CPC lien", c:"Dépense ÷ clics sur le lien", v:dv(o.budC,o.clicks), f:"eur2", d:"down", th:"cpc"},
@@ -3720,13 +3719,10 @@ function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
    {k:"site", t:"2 · Site (page VSL)", rows:[
      {l:"Vues de la page VSL", c:"Vues de page de destination (Meta)", v:o.lpv, f:"int"},
      {l:"Taux de chargement de la page", c:"Vues de la page ÷ clics sur le lien", v:pc(o.lpv,o.clicks), f:"pct", d:"up", th:"lpload"},
-     {l:"Leads", c:"RDV + leads sans RDV", v:o.leads, f:"int"},
-     {l:"Conversion page → lead", c:"Leads ÷ vues de la page", v:pc(o.leadsL,o.lpv), f:"pct", d:"up", th:"lpconv"},
-     {l:"Coût par lead", c:"Dépense ÷ leads", v:dv(o.budget,o.leads), f:"eur", d:"down", th:"cpl"} ]},
+     {l:"Visiteurs de la page sans RDV", c:"Vues de la page − RDV réservés", v:o.lpv>0?Math.max(0,o.lpv-o.rdv):null, f:"int"},
+     {l:"Conversion page → RDV", c:"RDV réservés ÷ vues de la page", v:pc(o.leadsL,o.lpv), f:"pct", d:"up", th:"lpconv"} ]},
    {k:"set", t:"3 · Setting", rows:[
-     {l:"Leads Meta reçus", c:"RDV + leads sans RDV", v:o.leads, f:"int"},
-     {l:"RDV réservés", c:"EOD ads, sinon réservations iClosed de l'événement des pubs", v:o.rdv, f:"int"},
-     {l:"Lead → RDV réservé", c:"RDV ÷ leads", v:pc(o.rdv,o.leads), f:"pct", d:"up", th:"l2rdv"},
+     {l:"RDV réservés", c:"Réservations iClosed de l'événement des pubs, au jour de la réservation", v:o.rdv, f:"int"},
      {l:"Coût par RDV réservé", c:"Dépense ÷ RDV", v:dv(o.budget,o.rdv), f:"eur", d:"down", th:"crdv"},
      {l:"Show-up rate", c:"Calls tenus ÷ (tenus + absents) — iClosed", v:pc(o.tenus,o.tenus+o.noshow), f:"pct", d:"up", th:"showup"},
      {l:"No-shows", c:"Résultat « non-présentation » dans iClosed", v:o.noshow, f:"int"},
@@ -3745,20 +3741,30 @@ function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
   return B; }
 function scRecap(){ const H=scCompute("hier"), W=scCompute("7j"), V=scCompute("7p"); const e=n=>Math.round(n).toLocaleString("fr-FR")+" €", pl=(n,s,p)=>n+" "+(n>1?(p||s+"s"):s);
   const day=new Date(todayStr()+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
-  const l1="Dépenses et résultats d'hier : "+e(H.budget)+", "+H.rdv+" RDV"+(H.rdv>0?" ("+e(H.budget/H.rdv)+"/RDV)":"")+", "+pl(H.lnr,"lead")+" sans RDV";
-  const l2="Cumul sur 7 jours : "+e(W.budget)+", "+W.rdv+" RDV"+(W.rdv>0?", "+e(W.budget/W.rdv)+"/RDV":"")+" (semaine d'avant : "+V.rdv+" RDV), "+pl(W.tenus,"call tenu","calls tenus")+", "+pl(W.noshow+W.cancel,"annulé ou absent","annulés ou absents")+", "+W.sansres+" sans résultat saisi, "+pl(W.lnr,"lead")+" sans RDV";
+  const l1="Dépenses et résultats d'hier : "+e(H.budget)+", "+H.rdv+" RDV"+(H.rdv>0?" ("+e(H.budget/H.rdv)+"/RDV)":"")+", "+pl(Math.max(0,H.lpv-H.rdv),"visiteur")+" de la page sans RDV";
+  const l2="Cumul sur 7 jours : "+e(W.budget)+", "+W.rdv+" RDV"+(W.rdv>0?", "+e(W.budget/W.rdv)+"/RDV":"")+(V.R.b>=V.R.a?" (semaine d'avant : "+V.rdv+" RDV)":"")+", "+pl(W.tenus,"call tenu","calls tenus")+", "+pl(W.noshow+W.cancel,"annulé ou absent","annulés ou absents")+", "+W.sansres+" sans résultat saisi, "+pl(Math.max(0,W.lpv-W.rdv),"visiteur")+" de la page sans RDV";
   return "Écosystème Viral ("+day+")\n\n"+l1+"\n\n"+l2; }
 function scCopyRecap(btn){ const t=scRecap(); const ok=()=>{ if(btn){ const o=btn.textContent; btn.textContent="Copié ✓"; setTimeout(()=>{ btn.textContent=o; },1600); } };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,()=>{}); return; } }catch(e){}
   try{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); ok(); }catch(e){} }
 async function loadScorecard(){ const box=$("scBox"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
   if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
+  await scLoadData(); renderScorecard(); }
+async function scLoadData(){
   try{ const s=await eodQueryForMe(2000).get(); SC.eods=s.docs.map(d=>({id:d.id,...d.data()})); }catch(e){ SC.eods=[]; }
   try{ const ls=await db.collection("lead_events").get(); SC.leads=leadBuild(ls.docs.map(d=>d.data())); SC.leadErr=false; }catch(e){ SC.leads=[]; SC.leadErr=true; }
   try{ const d=await db.collection("setter_stats").doc("cfg_scorecard").get(); SC.cfg=(d.exists&&d.data())||{}; }catch(e){ SC.cfg={}; }
   SC.daily={}; try{ const ds=await db.collection("ads_daily").get(); const last={}; ds.docs.forEach(d=>{ const x=d.data()||{}, k=String(x.date||"").slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return; const at=String(x.at||""); if(!last[k]||at>=last[k]){ last[k]=at; SC.daily[k]=x; } }); }catch(e){ SC.daily={}; } // relevé Meta automatique (déposé chaque matin par le relais) ; absent = on s'en passe
-  SC.clients=[]; if(isAdmin()||ACCESS==="hos"){ try{ const cs=await db.collection("clients").get(); SC.clients=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){} }
-  renderScorecard(); }
+  SC.clients=[]; if(isAdmin()||ACCESS==="hos"){ try{ const cs=await db.collection("clients").get(); SC.clients=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted); }catch(e){} } }
+// EOD ads : les chiffres du jour sont calculés tout seuls (Meta + iClosed) ; la personne des pubs n'a qu'à les relire et valider.
+async function adsAutoLoad(){ const w=$("adsAutoWrap"); if(!w||!fbReady()) return; initFirebase(); w.innerHTML='<div class="sub2">Calcul des chiffres…</div>';
+  try{ await scLoadData(); }catch(e){} const w2=$("adsAutoWrap"); if(!w2) return; const t=todayStr(), y=addDaysISO(t,-1), H=scCompute({a:y,b:y}), T=scCompute({a:t,b:t}), esc=escapeHtml;
+  const m=(o,v,f)=>o.days?scFmt(v,f):'<span style="color:var(--faint)">pas encore relevé</span>';
+  const rows=[["Dépense",m(H,H.budget,"eur"),m(T,T.budget,"eur"),"Meta"],["Impressions",m(H,H.impr,"int"),m(T,T.impr,"int"),"Meta"],["Clics sur le lien",m(H,H.clicks,"int"),m(T,T.clicks,"int"),"Meta"],["Vues de la page VSL",m(H,H.lpv,"int"),m(T,T.lpv,"int"),"Meta"],
+    ["RDV réservés",scFmt(H.rdv,"int"),scFmt(T.rdv,"int"),"iClosed (a)"],["Calls tenus",scFmt(H.tenus,"int"),scFmt(T.tenus,"int"),"iClosed (a)"],["Absents",scFmt(H.noshow,"int"),scFmt(T.noshow,"int"),"iClosed (a)"],["Annulés ou reportés",scFmt(H.cancel,"int"),scFmt(T.cancel,"int"),"iClosed (a)"],["Sans résultat saisi",scFmt(H.sansres,"int"),scFmt(T.sansres,"int"),"iClosed (a)"]];
+  w2.innerHTML=`<div class="card" style="margin:0 0 12px"><h2 style="font-size:15px;margin:0 0 4px">Chiffres calculés automatiquement</h2><div class="sub2">Rien à saisir : relis-les, puis coche la case de validation en dessous. Un chiffre te paraît faux ? Écris-le dans ta note.</div>
+    <div class="ads-auto"><div class="ads-r ads-h"><span></span><span>Hier</span><span>Aujourd'hui</span><span>Source</span></div>`+rows.map(r=>`<div class="ads-r"><span>${esc(r[0])}</span><span><b>${r[1]}</b></span><span>${r[2]}</span><span class="ads-s">${esc(r[3])}</span></div>`).join("")+`</div>
+    <div class="hint">Meta est relevé automatiquement chaque matin à 7 h : les chiffres d'hier sont complets, ceux d'aujourd'hui arrivent demain matin. iClosed arrive en direct.</div></div>`; }
 function scSetPeriod(p){ SC.p=p; renderScorecard(); }
 function scToggleEdit(){ SC.edit=!SC.edit; renderScorecard(); }
 function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=escapeHtml, o=scCompute(SC.p), B=scBlocks(o), R=o.R;
@@ -3774,11 +3780,12 @@ function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=esc
     <div class="sc-tb"><div class="sc-tr sc-th"><span>Indicateur</span><span class="sc-c">Calcul</span><span class="sc-n">Sens</span><span class="sc-n">Vert</span><span class="sc-n">Rouge</span><span class="sc-v">Résultat</span></div>`+
     b.rows.map(r=>`<div class="sc-tr"><span class="sc-l">${esc(r.l)}</span><span class="sc-c">${esc(r.c)}</span><span class="sc-n">${arrow(r.d)}</span><span class="sc-n">${thv(r.th,"g",r.f)}</span><span class="sc-n">${thv(r.th,"r",r.f)}</span><span class="sc-v">${dot(r.s)}<b>${scFmt(r.v,r.f)}</b></span></div>`).join("")+`</div></div>`).join("");
   const warn=[];
-  if(o.days<nDays && SC.p!=="mois") warn.push(`Chiffres Meta reçus : <b>${o.days} jour${o.days>1?"s":""} sur ${nDays}</b> — les blocs Ads et Site sont incomplets tant qu'il manque des jours.`);
+  if(nDays<1) warn.push("Pas de données fiables avant le 9 décembre sur cette période.");
+  else if(o.days<nDays && SC.p!=="mois") warn.push(`Chiffres Meta reçus : <b>${o.days} jour${o.days>1?"s":""} sur ${nDays}</b> — les blocs Ads et Site sont incomplets tant qu'il manque des jours.`);
   if(SC.leadErr) warn.push("Les appels iClosed ne sont pas lisibles avec cet accès : les lignes show-up, calls tenus et contrats restent à zéro.");
   else if(!(SC.leads||[]).some(L=>scIsMeta(L,scKwRe()))) warn.push("Aucun appel iClosed n'est reconnu comme venant des pubs. Vérifie les étiquettes et mots-clés dans « Régler »"+(isAdmin()?"":" (à demander à Léa)")+".");
   let editor="";
-  if(isAdmin() && SC.edit){ const TH=[["cpm","CPM (€)"],["ctr","CTR lien (%)"],["cpc","CPC lien (€)"],["hook","Hook rate (%)"],["hold","Hold rate (%)"],["lpload","Chargement page (%)"],["lpconv","Page → lead (%)"],["cpl","Coût par lead (€)"],["l2rdv","Lead → RDV (%)"],["crdv","Coût par RDV (€)"],["showup","Show-up (%)"],["close","Close rate (%)"]];
+  if(isAdmin() && SC.edit){ const TH=[["cpm","CPM (€)"],["ctr","CTR lien (%)"],["cpc","CPC lien (€)"],["hook","Hook rate (%)"],["hold","Hold rate (%)"],["lpload","Chargement page (%)"],["lpconv","Page → RDV (%)"],["crdv","Coût par RDV (€)"],["showup","Show-up (%)"],["close","Close rate (%)"]];
     const cnt={}, re=scKwRe(); (SC.leads||[]).forEach(L=>{ const tg=scLeadTag(L), sr=scRawSrc(L).split(" · ").slice(0,2).join(" · "); const k=(tg?"("+tg+")":"(sans étiquette)")+" — "+(sr||"sans source"); (cnt[k]=cnt[k]||[0,scIsMeta(L,re)])[0]++; });
     const srcs=Object.entries(cnt).map(e=>[e[0],e[1][0],e[1][1]]).sort((a,b)=>b[1]-a[1]).slice(0,14).map(e=>{ const m=e[2]; return `<div class="kv"><span class="k">${esc(e[0])}</span><span class="v" style="color:${m?"#7ee2a3":"var(--muted)"}">${e[1]} appel${e[1]>1?"s":""}${m?" · compté comme pub":""}</span></div>`; }).join("");
     editor=`<div class="card sc-card"><h2 style="font-size:15px;margin:0 0 4px">Régler la score card</h2><div class="sub2">Seuils : vert = objectif atteint, rouge = seuil d'alerte. Laisse vide pour revenir à la valeur par défaut.</div>
@@ -4407,7 +4414,7 @@ function renderMyHome(){ const box=$("homeBox"); if(!box) return; const esc=esca
     const expM=(m,d)=>{ const w=new Date(d+"T12:00:00").getDay(); return w===0?false:(w===6?m.role==="closer":true); };
     const miss=team.filter(m=>expM(m,yd) && !(EODS||[]).some(x=>x.report_date===yd && eqName(x.member,m.name))).map(m=>m.name);
     T(miss.length===0,miss.length?"EOD manquants — "+dayLabel(yd):"Tous les EOD de "+dayLabel(yd)+" sont remplis",miss.length?esc(miss.join(", ")):"",ACCESS==="hos"?"team":"analytics",miss.length>0); }
-  if(ACCESS==="ads") T(true,"Voir la score card des pubs","Tes chiffres de la veille s'y ajoutent dès que ton EOD est envoyé.","scorecard");
+  if(ACCESS==="ads") T(true,"Voir la score card des pubs","Elle se met à jour toute seule chaque matin (Meta + iClosed).","scorecard");
   const done=tasks.filter(x=>x.done).length, score=tasks.length?Math.round(done/tasks.length*100):100, C=2*Math.PI*30, scol=score===100?"#34c759":(score>=50?"#ffcf7a":"#ff7a6b");
   let streak=0; try{ streak=_streakDays(me)||0; }catch(e){}
   // Mes chiffres du mois (depuis mes EOD)
