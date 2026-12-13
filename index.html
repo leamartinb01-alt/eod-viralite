@@ -714,7 +714,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 14/12/2026 d -->
+<!-- build 14/12/2026 e -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -3654,7 +3654,7 @@ function scRange0(p){ const t=todayStr(), y=addDaysISO(t,-1);
   if(p==="hier") return {a:y,b:y,l:"hier"};
   if(p==="7p") return {a:addDaysISO(t,-14),b:addDaysISO(t,-8),l:"les 7 jours d'avant"};
   if(p==="30j") return {a:addDaysISO(t,-30),b:y,l:"30 jours"};
-  if(p==="mois") return {a:t.slice(0,8)+"01",b:t,l:"ce mois"};
+  if(p==="mois") return {a:y.slice(0,8)+"01",b:y,l:"ce mois"}; // journées complètes uniquement : on s'arrête à hier
   if(p==="moisp"){ const d=new Date(t.slice(0,8)+"01T12:00:00"); d.setDate(0); const e=ymdLocal(d); return {a:e.slice(0,8)+"01",b:e,l:"le mois précédent"}; }
   return {a:addDaysISO(t,-7),b:y,l:"7 jours"}; }
 function scDay(s){ if(!s) return ""; const t=String(s); if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const d=new Date(t); return isNaN(d)?t.slice(0,10):ymdLocal(d); }
