@@ -713,7 +713,7 @@
 </svg>
 
 <!-- LOGIN -->
-<!-- build 13/12/2026 b -->
+<!-- build 13/12/2026 d -->
 <div id="login" class="lg">
   <div class="lg-art">
     <svg class="lg-orb" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -3648,7 +3648,8 @@ function dgMineBlock(name){ const m=member(name); const pk=poleForMember(m); if(
    Sources : EOD de la personne Ads (dépense, RDV, leads, chiffres Meta du jour) + appels iClosed venus des pubs + fiches clients (cash, direction seulement).
    Aucun branchement direct au compte publicitaire : rien n'est stocké côté Meta dans l'appli. */
 const SC_TH_DEF={cpm:{g:12,r:20},ctr:{g:1.2,r:0.8},cpc:{g:1.5,r:3},hook:{g:30,r:20},hold:{g:25,r:15},lpload:{g:80,r:65},lpconv:{g:10,r:5},cpl:{g:40,r:80},l2rdv:{g:35,r:20},crdv:{g:120,r:250},showup:{g:70,r:55},close:{g:25,r:15}};
-const SC_KW_DEF="ads, ad, meta, facebook, fb, paid";
+const SC_KW_DEF=""; // aucun mot-clé par défaut : seuls les appels de l'événement (a) comptent comme pubs
+const SC_EV_DEF="a"; // étiquette entre parenthèses à la fin du nom de l'événement iClosed : (a) = l'événement des pubs
 const SC_PERIODS=[["hier","Hier"],["7j","7 jours"],["7p","7 jours d'avant"],["30j","30 jours"],["mois","Ce mois"],["moisp","Mois préc."]];
 let SC={p:"7j", cfg:{}, eods:[], leads:[], clients:[], edit:false, leadErr:false};
 function scNum(v){ const n=Number(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; }
@@ -3662,8 +3663,11 @@ function scRange(p){ const t=todayStr(), y=addDaysISO(t,-1);
 function scDay(s){ if(!s) return ""; const t=String(s); if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const d=new Date(t); return isNaN(d)?t.slice(0,10):ymdLocal(d); }
 function scKwRe(){ const kws=String((SC.cfg&&SC.cfg.kw)||SC_KW_DEF).split(/[,;\n]+/).map(s=>noAcc(s).trim()).filter(Boolean); if(!kws.length) return null;
   return new RegExp("(^|[^a-z0-9])("+kws.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")([^a-z0-9]|$)"); }
-function scLeadTxt(L){ return leadSource(L)+" | "+(L.event||"")+" | "+(L.slug||""); }
-function scIsMeta(L,re){ return !!re && re.test(noAcc(scLeadTxt(L))); }
+function scEvTags(){ return String((SC.cfg&&SC.cfg.ev)||SC_EV_DEF).split(/[,;\n]+/).map(s=>noAcc(s).replace(/[()\s]/g,"")).filter(Boolean); }
+function scLeadTag(L){ const m=String((L&&L.event)||"").match(/\(([^)]+)\)\s*$/); return m?noAcc(m[1]).replace(/\s/g,""):""; }
+function scRawSrc(L){ const m=String((L&&L.info)||"").match(/^Source : (.*)$/m); return m?m[1]:""; }
+// Un appel iClosed vient des pubs si son événement porte l'étiquette des pubs — (a) — ou, si des mots-clés sont réglés, si sa source (utm) en contient un.
+function scIsMeta(L,re){ const t=scLeadTag(L); if(t && scEvTags().indexOf(t)>=0) return true; return !!re && re.test(noAcc(scRawSrc(L))); }
 function scIsAdsEod(x){ if(!x) return false; if(x.role==="ads") return true; try{ return (member(x.member)||{}).role==="ads"; }catch(e){ return false; } }
 function scTh(k){ const d=SC_TH_DEF[k]||{}, c=(SC.cfg&&SC.cfg.th&&SC.cfg.th[k])||{}; const pick=(a,b)=>(a!=null&&a!=="")?a:b; return {g:pick(c.g,d.g), r:pick(c.r,d.r)}; }
 function scStatus(v,k,dir){ if(v==null||!k) return ""; const th=scTh(k); if(th.g==null||th.r==null||th.g===""||th.r==="") return ""; const g=scNum(th.g), r=scNum(th.r);
@@ -3698,6 +3702,7 @@ function scFmt(v,f){ if(v==null||(typeof v==="number"&&!isFinite(v))) return "�
   return Math.round(v).toLocaleString("fr-FR"); }
 function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
   const planned=o.tenus+o.noshow+o.cancel+o.sansres;
+  const cx=o.R.a<"2026-12-08"?" (annulations connues depuis le 8 déc. seulement)":""; // avant cette date, iClosed n'envoyait pas encore les annulations à l'appli
   const B=[
    {k:"ads", t:"1 · Ads", rows:[
      {l:"Budget dépensé", c:"Dépense Meta saisie dans l'EOD ads", v:o.budget, f:"eur"},
@@ -3714,13 +3719,13 @@ function scBlocks(o){ const dv=(a,b)=>b>0?a/b:null, pc=(a,b)=>b>0?a/b*100:null;
      {l:"Coût par lead", c:"Dépense ÷ leads", v:dv(o.budget,o.leads), f:"eur", d:"down", th:"cpl"} ]},
    {k:"set", t:"3 · Setting", rows:[
      {l:"Leads Meta reçus", c:"RDV + leads sans RDV (EOD ads)", v:o.leads, f:"int"},
-     {l:"RDV réservés", c:"Saisis dans l'EOD ads"+(o.icBooked?" · iClosed en compte "+o.icBooked:""), v:o.rdv, f:"int"},
+     {l:"RDV réservés", c:"Saisis dans l'EOD ads", v:o.rdv, f:"int"},
      {l:"Lead → RDV réservé", c:"RDV ÷ leads", v:pc(o.rdv,o.leads), f:"pct", d:"up", th:"l2rdv"},
      {l:"Coût par RDV réservé", c:"Dépense ÷ RDV", v:dv(o.budget,o.rdv), f:"eur", d:"down", th:"crdv"},
      {l:"Show-up rate", c:"Calls tenus ÷ (tenus + absents) — iClosed", v:pc(o.tenus,o.tenus+o.noshow), f:"pct", d:"up", th:"showup"},
      {l:"No-shows", c:"Résultat « non-présentation » dans iClosed", v:o.noshow, f:"int"},
-     {l:"Annulés ou reportés", c:"Appels des pubs annulés ou reportés", v:o.cancel, f:"int"},
-     {l:"Taux d'annulation", c:"Annulés ÷ appels prévus", v:pc(o.cancel,planned), f:"pct"},
+     {l:"Annulés ou reportés", c:"Appels des pubs annulés ou reportés"+cx, v:o.cancel, f:"int"},
+     {l:"Taux d'annulation", c:"Annulés ÷ appels prévus"+cx, v:pc(o.cancel,planned), f:"pct"},
      {l:"Sans résultat saisi", c:"Appels passés sans résultat dans iClosed", v:o.sansres, f:"int", flag:o.sansres>0?"r":""} ]},
    {k:"clo", t:"4 · Closing", rows:[
      {l:"Calls tenus", c:"Appels des pubs avec un résultat (hors absents) — iClosed", v:o.tenus, f:"int"},
@@ -3764,16 +3769,18 @@ function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=esc
   const warn=[];
   if(o.days<nDays && SC.p!=="mois") warn.push(`EOD ads remplis : <b>${o.days} jour${o.days>1?"s":""} sur ${nDays}</b> — les chiffres Ads et Site sont incomplets tant qu'il manque des jours.`);
   if(SC.leadErr) warn.push("Les appels iClosed ne sont pas lisibles avec cet accès : les lignes show-up, calls tenus et contrats restent à zéro.");
-  else if(!(SC.leads||[]).some(L=>scIsMeta(L,scKwRe()))) warn.push("Aucun appel iClosed n'est reconnu comme venant des pubs. Vérifie les mots-clés de source dans « Régler »"+(isAdmin()?"":" (à demander à Léa)")+".");
+  else if(!(SC.leads||[]).some(L=>scIsMeta(L,scKwRe()))) warn.push("Aucun appel iClosed n'est reconnu comme venant des pubs. Vérifie les étiquettes et mots-clés dans « Régler »"+(isAdmin()?"":" (à demander à Léa)")+".");
   let editor="";
   if(isAdmin() && SC.edit){ const TH=[["cpm","CPM (€)"],["ctr","CTR lien (%)"],["cpc","CPC lien (€)"],["hook","Hook rate (%)"],["hold","Hold rate (%)"],["lpload","Chargement page (%)"],["lpconv","Page → lead (%)"],["cpl","Coût par lead (€)"],["l2rdv","Lead → RDV (%)"],["crdv","Coût par RDV (€)"],["showup","Show-up (%)"],["close","Close rate (%)"]];
-    const cnt={}; (SC.leads||[]).forEach(L=>{ const k=(leadSource(L)||"(sans source)")+" · "+(L.event||"(sans événement)"); cnt[k]=(cnt[k]||0)+1; }); const re=scKwRe();
-    const srcs=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,14).map(e=>{ const m=!!re&&re.test(noAcc(e[0])); return `<div class="kv"><span class="k">${esc(e[0])}</span><span class="v" style="color:${m?"#7ee2a3":"var(--muted)"}">${e[1]} appel${e[1]>1?"s":""}${m?" · compté comme pub":""}</span></div>`; }).join("");
+    const cnt={}, re=scKwRe(); (SC.leads||[]).forEach(L=>{ const tg=scLeadTag(L), sr=scRawSrc(L).split(" · ").slice(0,2).join(" · "); const k=(tg?"("+tg+")":"(sans étiquette)")+" — "+(sr||"sans source"); (cnt[k]=cnt[k]||[0,scIsMeta(L,re)])[0]++; });
+    const srcs=Object.entries(cnt).map(e=>[e[0],e[1][0],e[1][1]]).sort((a,b)=>b[1]-a[1]).slice(0,14).map(e=>{ const m=e[2]; return `<div class="kv"><span class="k">${esc(e[0])}</span><span class="v" style="color:${m?"#7ee2a3":"var(--muted)"}">${e[1]} appel${e[1]>1?"s":""}${m?" · compté comme pub":""}</span></div>`; }).join("");
     editor=`<div class="card sc-card"><h2 style="font-size:15px;margin:0 0 4px">Régler la score card</h2><div class="sub2">Seuils : vert = objectif atteint, rouge = seuil d'alerte. Laisse vide pour revenir à la valeur par défaut.</div>
       <div class="sc-edit">`+TH.map(t=>{ const c=(SC.cfg.th&&SC.cfg.th[t[0]])||{}, d=SC_TH_DEF[t[0]]; return `<div class="sc-er"><span>${t[1]}</span><input class="scG" data-k="${t[0]}" type="text" inputmode="decimal" placeholder="${d.g}" value="${c.g!=null?esc(String(c.g)):""}" title="Vert"><input class="scR" data-k="${t[0]}" type="text" inputmode="decimal" placeholder="${d.r}" value="${c.r!=null?esc(String(c.r)):""}" title="Rouge"></div>`; }).join("")+`</div>
-      <label style="margin-top:14px;display:block">Mots qui désignent les pubs dans iClosed (source ou nom de l'événement), séparés par des virgules</label>
-      <input id="scKw" type="text" value="${esc(String(SC.cfg.kw||SC_KW_DEF))}">
-      <div class="hint">Un appel iClosed est compté dans la score card si sa source ou le nom de son événement contient un de ces mots.</div>
+      <label style="margin-top:14px;display:block">Étiquettes des événements iClosed réservés aux pubs (ce qui est entre parenthèses à la fin du nom), séparées par des virgules</label>
+      <input id="scEv" type="text" value="${esc(String(SC.cfg.ev||SC_EV_DEF))}">
+      <label style="margin-top:10px;display:block">Facultatif : mots de la source (utm) à compter aussi comme pubs, séparés par des virgules</label>
+      <input id="scKw" type="text" placeholder="vide = seulement les étiquettes ci-dessus" value="${esc(String(SC.cfg.kw||SC_KW_DEF))}">
+      <div class="hint">Un appel iClosed est compté dans la score card si son événement porte une de ces étiquettes.</div>
       <div style="margin-top:12px"><div class="sub2" style="margin-bottom:4px">Sources vues dans iClosed</div>${srcs||'<div class="sub2">Aucun appel chargé.</div>'}</div>
       <button class="btn" type="button" onclick="scSaveCfg()">Enregistrer les réglages</button><div id="scMsg" class="msg"></div></div>`; }
   box.innerHTML=`<div class="sc-hero"><div><div class="sc-hero-t">Funnel Meta</div><div class="sc-hero-s">De la pub jusqu'au contrat, uniquement ce qui vient des pubs. Vert = au seuil ou mieux, rouge = au seuil d'alerte ou pire, orange = entre les deux.</div></div>${isAdmin()?`<button type="button" class="sc-chip sc-set" onclick="scToggleEdit()">${SC.edit?"Fermer les réglages":"Régler"}</button>`:""}</div>
@@ -3783,8 +3790,8 @@ function renderScorecard(){ const box=$("scBox"); if(!box) return; const esc=esc
     <div class="card sc-card"><div class="sc-bh"><h2>Résumé à envoyer</h2><button type="button" class="sc-chip" onclick="scCopyRecap(this)">Copier</button></div><pre class="sc-recap">${esc(scRecap())}</pre></div>
     <div style="height:24px"></div>`; }
 async function scSaveCfg(){ if(!isAdmin()||!fbReady()) return; initFirebase(); const th={}; const rd=(sel,w)=>document.querySelectorAll(sel).forEach(i=>{ const v=String(i.value||"").trim(); if(v==="") return; const k=i.getAttribute("data-k"); (th[k]=th[k]||{})[w]=scNum(v); });
-  rd("#scBox .scG","g"); rd("#scBox .scR","r"); const kw=String(($("scKw")&&$("scKw").value)||"").trim(); const m=$("scMsg");
-  try{ await db.collection("setter_stats").doc("cfg_scorecard").set({isScCfg:true, th:th, kw:kw}); SC.cfg={isScCfg:true,th:th,kw:kw}; SC.edit=false; renderScorecard(); }
+  rd("#scBox .scG","g"); rd("#scBox .scR","r"); const kw=String(($("scKw")&&$("scKw").value)||"").trim(), ev=String(($("scEv")&&$("scEv").value)||"").trim(); const m=$("scMsg");
+  try{ await db.collection("setter_stats").doc("cfg_scorecard").set({isScCfg:true, th:th, kw:kw, ev:ev}); SC.cfg={isScCfg:true,th:th,kw:kw,ev:ev}; SC.edit=false; renderScorecard(); }
   catch(e){ if(m){ m.className="msg err"; m.style.display="block"; m.textContent="Erreur : "+e.message; } } }
 
 /* ===================== NAV (animée) ===================== */
@@ -4439,7 +4446,7 @@ function leadBuild(evs){ const byId={}, list=[];
   return list.sort((a,b)=>String(b.start||"").localeCompare(String(a.start||""))); }
 // Source de l'appel : la ligne « Source : … » (UTM) si elle existe, sinon le canal déduit du nom de l'événement iClosed.
 function leadSource(L){ const m=String(L.info||"").match(/^Source : (.*)$/m); if(m&&m[1]) return m[1];
-  const ev=String(L.event||"")+" "+String(L.slug||""); if(/\(i-s\)|setting/i.test(ev)) return "Setting Instagram"; if(/\(a\)/.test(ev)) return "Setting appel"; if(/\(l\)|linkedin/i.test(ev)) return "LinkedIn"; if(/\(i\)|insta/i.test(ev)) return "Instagram"; return ""; }
+  const ev=String(L.event||"")+" "+String(L.slug||""); if(/\(i-s\)|setting/i.test(ev)) return "Setting Instagram"; if(/\(a-s\)/.test(ev)) return "Setting appel"; if(/\(a\)/.test(ev)) return "Pubs"; if(/\(l\)|linkedin/i.test(ev)) return "LinkedIn"; if(/\(i\)|insta/i.test(ev)) return "Instagram"; return ""; }
 function leadName(L){ return (((L.first||"")+" "+(L.last||"")).trim())||L.email||"(sans nom)"; }
 function leadCloser(L){ const c=String(L.closer||""); return /@/.test(c)?c.split("@")[0]:c; }
 function leadWhen(L){ if(!L.start) return "date ?"; try{ const d=new Date(L.start); if(isNaN(d)) return String(L.start); return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return String(L.start); } }
@@ -4473,7 +4480,7 @@ function leadState(L){ const lab=L.status==="outcome"?leadOutLabel(L.outcome,L.r
 // Nom court du closer (« Maxime FOURNY » → « Maxime ») : sert aux filtres et à retrouver « mes appels » pour un closer connecté.
 function leadCloserKey(L){ const c=leadCloser(L); return noAcc(String(c||"").split(/[\s._-]+/)[0]||"").toLowerCase(); }
 function leadIsMine(L, me){ const k=noAcc(String(me||"").split(/\s+/)[0]||"").toLowerCase(); return !!k && leadCloserKey(L)===k; }
-function leadChannel(L){ const src=leadSource(L).toLowerCase(), ev=String(L.event||""); if(/\(i-s\)/.test(ev)||/setting insta/.test(src)) return "Setting Instagram"; if(/\(a\)/.test(ev)||/setting appel/.test(src)) return "Setting appel"; if(/\(l\)|linkedin/i.test(ev+src)) return "LinkedIn"; if(/\(i\)/.test(ev)||/\big\b|insta/.test(src)) return "Instagram"; return "Autre"; }
+function leadChannel(L){ const src=leadSource(L).toLowerCase(), ev=String(L.event||""); if(/\(i-s\)/.test(ev)||/setting insta/.test(src)) return "Setting Instagram"; if(/\(a-s\)/.test(ev)||/setting appel/.test(src)) return "Setting appel"; if(/\(a\)/.test(ev)||/^pubs$|meta · paid/.test(src)) return "Pubs"; if(/\(l\)|linkedin/i.test(ev+src)) return "LinkedIn"; if(/\(i\)/.test(ev)||/\big\b|insta/.test(src)) return "Instagram"; return "Autre"; }
 async function loadLeads(){ const box=$("leadsList"); if(!box) return; if(!fbReady()){ box.innerHTML='<div class="empty">Backend non connecté.</div>'; return; } initFirebase();
   if(!box.innerHTML) box.innerHTML='<div class="empty">Chargement…</div>';
   try{ const s=await db.collection("lead_events").get(); LEADS=leadBuild(s.docs.map(d=>d.data())); }catch(e){ box.innerHTML='<div class="empty">Impossible de lire les leads : '+escapeHtml(e.message)+'</div>'; return; }
